@@ -1,0 +1,13 @@
+.env
+.DS_Store
+.gradle/
+.kotlin/
+.idea/
+build/
+local.properties
+client.properties
+node_modules/
+*.jks
+*.keystore
+client.properties.*
+android/output/*.apk
