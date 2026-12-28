@@ -14,3 +14,6 @@ android/output/*.apk
 web/.runtime.json
 web/.runtime.json.tmp
 admin/output/*.apk
+
+web/dist/
+web/.lan/

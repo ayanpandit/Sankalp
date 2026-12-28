@@ -1,3 +1,5 @@
+import { createServer as httpsServer } from 'node:https'
+import { ip, credentials } from './lan.mjs'
 import { createServer } from 'node:http'
 import { timingSafeEqual, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -207,25 +209,27 @@ async function planner(b) {
 }
 
 const assets = {
-  '/landscape.jpg': '../../android/app/src/main/res/drawable-nodpi/meadow.jpg',
-  '/': 'index.html',
-  '/admin': 'index.html',
-  '/app.js': 'app.js',
-  '/style.css': 'style.css',
+  '/landscape.jpg': 'dist/landscape.jpg',
+  '/': 'dist/index.html',
+  '/admin': 'dist/index.html',
 }
 let attempts = 0
 setInterval(() => {
   attempts = 0
 }, 60000).unref()
-createServer(async (req, res) => {
+async function handle(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   )
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  if (req.method === 'GET' && Object.hasOwn(assets, req.url)) {
-    const asset = assets[req.url]
+  const asset = Object.hasOwn(assets, req.url)
+    ? assets[req.url]
+    : /^\/assets\/[a-zA-Z0-9_-]+\.(css|js)$/.test(req.url)
+      ? 'dist' + req.url
+      : null
+  if (req.method === 'GET' && asset && fs.existsSync(asset)) {
     res.setHeader(
       'Content-Type',
       {
@@ -233,9 +237,9 @@ createServer(async (req, res) => {
         js: 'text/javascript',
         html: 'text/html',
         css: 'text/css',
-      }[asset.split('.')[1]] + '; charset=utf-8',
+      }[asset.split('.').at(-1)] + '; charset=utf-8',
     )
-    return res.end(fs.readFileSync('public/' + asset))
+    return res.end(fs.readFileSync(asset))
   }
   res.setHeader('Content-Type', 'application/json')
   try {
@@ -259,15 +263,21 @@ createServer(async (req, res) => {
     if (!data) throw Error()
     res.end(JSON.stringify(data))
   } catch {
-    res
-      .writeHead(400)
-      .end(
-        JSON.stringify({
-          error:
-            'Request failed. Check credentials, connection and current revision.',
-        }),
-      )
+    res.writeHead(400).end(
+      JSON.stringify({
+        error:
+          'Request failed. Check credentials, connection and current revision.',
+      }),
+    )
   }
-}).listen(Number(process.env.PORT || 4180), '127.0.0.1', () =>
-  console.log('Sankalp ready'),
+}
+const port = Number(process.env.PORT || 4180)
+createServer(handle).listen(port, '127.0.0.1', () =>
+  console.log('Planner http://127.0.0.1:' + port),
 )
+if (ip && process.env.ADMIN_LAN === '1') {
+  httpsServer(credentials(), (req, res) => {
+    if (req.url === '/' || req.url === '/api') return res.writeHead(404).end()
+    return handle(req, res)
+  }).listen(4181, ip, () => console.log('Admin https://' + ip + ':4181'))
+}

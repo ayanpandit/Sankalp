@@ -292,3 +292,16 @@ output {
     padding: 16px;
   }
 }
+nav {
+  flex-wrap: wrap;
+}
+main[aria-busy='true'] {
+  pointer-events: none;
+}
+input[type='checkbox'] {
+  width: auto;
+  display: inline-block;
+}
+article input[type='checkbox'] {
+  width: 21px;
+}

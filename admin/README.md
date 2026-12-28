@@ -4,7 +4,12 @@ This private Android console loads the [server’s admin interface](../web/READM
 
 ## Connect
 
-Start the server on the Mac. For a USB-connected development phone, run `adb reverse tcp:4180 tcp:4180` and accept the default loopback address in Admin. Otherwise enter the HTTPS origin of your own trusted deployment. Never enter the token into an unfamiliar server. The console remembers the server address. Use the root `.env` value of `ADMIN_TOKEN` to unlock it. Sign out to clear the in-memory token. To revoke access change the token and restart the server.
+1. On a trusted network, set `ADMIN_LAN=1` in the root `.env`. Follow [web setup](../web/README.md) and run `npm start` from `web`. Keep the Mac awake and the server running.
+2. Connect the phone to the same Wi-Fi. Install the private APK built on this Mac. Check that the address matches the HTTPS address printed after **Admin** and tap **Open secure console**. Enter the root `.env` value of `ADMIN_TOKEN` only on your trusted server. Sign out to clear it from memory. Rotate it by editing the environment and restarting.
+3. If the Mac changes networks, restart the service and replace the address in the app. The app remembers successful connections. Allow incoming Node connections on the Mac firewall for the trusted network. Guest Wi-Fi may block connections between devices. Check that Android System WebView is current.
+4. For USB debugging only, use `adb reverse tcp:4180 tcp:4180` and enter `http://127.0.0.1:4180`. Without port forwarding this address refers to the phone. A trusted hosted HTTPS origin also works.
+
+The build and server share a private certificate authority in `web/.lan`. Keep that folder private. Only the public CA certificate is packaged. Rebuild and reinstall Admin if the CA changes. No phone-wide certificate installation is needed. Restart the service before its 90-day server certificate expires to renew it.
 
 Search by account ID or name. Select a profile to manage tasks, notes, quiet time and reminders. Settings lets you rename the profile, reset its password or delete it by typing its name. Reset revokes all cloud sessions. On Android use **Sign in again** if sync pauses. Deletion cascades to sessions. Offline copies, device settings, exported images and provider backups are outside the cloud database.
 
@@ -12,4 +17,4 @@ Search by account ID or name. Select a profile to manage tasks, notes, quiet tim
 
 ## Build
 
-Set ANDROID_HOME to your Android SDK. From the repository root run `android/app/gradlew -p admin/app exportApk`. The private build uses the local debug signing key and writes `admin/output/Sankalp-Admin.apk`. Keep both APKs out of Git.
+Install Node 24 and OpenSSL on the server machine. Set ANDROID_HOME to your Android SDK. From the repository root run `android/app/gradlew -p admin/app exportApk`. The private build uses the local debug signing key and writes `admin/output/Sankalp-Admin.apk`. Keep both APKs out of Git.

@@ -13,7 +13,7 @@ Read [the product guide](product.md) and [Android setup](../android/docs/README.
 | `android/docs` | Android installation, behavior, troubleshooting and license |
 | `android/output` | Latest locally exported private build |
 | `docs` | Product, handoff and cross-client sync contract |
-| `web` | [Browser planner, Node API and Gemini delivery](../web/README.md) |
+| `web` | [React and Vite planner, Node API and Gemini delivery](../web/README.md) |
 | `admin` | [Private Android management console](../admin/README.md) |
 | `mac` | Empty destination for a later native client |
 
