@@ -207,15 +207,6 @@ class PlannerModel(private val app: Application) : AndroidViewModel(app) {
         else useRemote(remote, local)
     }
 
-    fun changeUrl(url: String, done: () -> Unit) = exclusive(done) {
-        cloud.setUrl(url.trim())
-        host = withContext(disk) { cloud.host() }
-        account = null
-        conflict = false
-        status = "Saved on this phone"
-        prefs.edit { remove("remote").remove("saved") }
-    }
-
     fun deleteAccount() = exclusive {
         if (account != null) cloud.deleteAccount()
         clearPlanner()
@@ -230,12 +221,6 @@ class PlannerModel(private val app: Application) : AndroidViewModel(app) {
         status = "Saved on this phone"
         conflict = false
         name = null
-    }
-
-    fun reset(done: () -> Unit) = exclusive(done) {
-        val remote = if (account != null) cloud.write(remoteRevision, Planner().encode()) else null
-        clearPlanner()
-        if (remote != null) record(remote, planner)
     }
 
     private suspend fun clearPlanner() {

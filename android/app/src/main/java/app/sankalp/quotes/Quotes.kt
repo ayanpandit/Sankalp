@@ -2,18 +2,12 @@ package app.sankalp.quotes
 
 import android.content.Context
 import androidx.core.content.edit
-import app.sankalp.security.DeviceCipher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import app.sankalp.BuildConfig
+import app.sankalp.cloud.quoteFeed
+import kotlinx.coroutines.*
 
-private const val REFILL_DELAY = 30 * 60_000L
 private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-private val cipher = DeviceCipher("sankalp.gemini")
+internal val languages = listOf("English", "Hindi", "Hinglish", "Bengali")
 private val fallback = listOf(
     "Your task called. Apparently you two had plans.",
     "Your thumb has done enough cardio. Give one task five minutes.",
@@ -34,67 +28,59 @@ fun nextQuote(context: Context): String = Quotes(context).take().also { refreshQ
 
 fun refreshQuotes(context: Context) {
     val cache = Quotes(context)
-    if (cache.hasKey) background.launch { cache.refill() }
+    if (BuildConfig.CLIENT_URL.isNotEmpty()) background.launch { cache.refill() }
 }
 
 internal class Quotes(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("quotes", Context.MODE_PRIVATE)
-    val hasKey get() = prefs.contains("key")
-    val model get() = prefs.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
+    val language get() = prefs.getString("language", null) ?: "English"
 
-    private fun lines() = prefs.getString("lines", null)?.lines().orEmpty()
-
-    fun take(): String = synchronized(prefs) {
-        val pool = lines()
-        if (pool.isNotEmpty()) {
-            prefs.edit {
-                if (pool.size == 1) remove("lines")
-                else putString("lines", pool.drop(1).joinToString("\n"))
-            }
-            pool.first()
-        } else {
-            val i = prefs.getInt("index", 0) % fallback.size
-            prefs.edit { putInt("index", (i + 1) % fallback.size) }
-            fallback[i]
-        }
+    init {
+        if (prefs.contains("key")) clear()
     }
 
     fun clear() = synchronized(prefs) { prefs.edit { clear() } }
 
-    suspend fun testAndSave(candidate: String, model: String): String = withContext(Dispatchers.IO) {
-        val key = candidate.ifBlank {
-            val encrypted = prefs.getString("key", null) ?: throw QuoteFailure("Enter a Gemini key.")
-            cipher.decrypt(encrypted)
-        }
-        val pool = generateQuotes(key, model)
-        currentCoroutineContext().ensureActive()
-        val encrypted = cipher.encrypt(key)
-        synchronized(prefs) {
+    fun select(option: String) = synchronized(prefs) {
+        require(option in languages)
+        if (option != language) prefs.edit { clear(); putString("language", option) }
+    }
+
+    private fun lines(key: String) = prefs.getString(key, null)?.lines().orEmpty()
+
+    fun take(): String = synchronized(prefs) {
+        val pool = lines("lines")
+        if (pool.isNotEmpty()) {
             prefs.edit {
-                putString("key", encrypted)
-                putString("model", model)
-                putString("lines", pool.joinToString("\n"))
-                putLong("attempt", System.currentTimeMillis())
+                if (pool.size == 1) remove("lines") else putString("lines", pool.drop(1).joinToString("\n"))
+                putString("used", (lines("used") + pool.first()).takeLast(120).joinToString("\n"))
             }
+            pool.first()
+        } else {
+            val local = when (language) {
+                "Hindi" -> listOf("कल भी यही कहा था। आज पाँच मिनट लगाओ।", "एक छोटा कदम लो। बाकी बाद में देखेंगे।", "स्क्रॉल को छुट्टी दो, काम को पाँच मिनट।")
+                "Bengali" -> listOf("আর পাঁচ মিনিট? এবার কাজটাকে সময় দাও।", "আজ একটা ছোট কাজ শেষ করো।", "স্ক্রল পরে হবে। এবার শুরু করো।")
+                "Hinglish" -> listOf("Kal bhi kal bola tha. Aaj shuru karein?", "Scroll ko break do. Bas ek step.", "Plan mast hai. Ab thoda kaam bhi?")
+                else -> fallback
+            }
+            val i = prefs.getInt("index", 0) % local.size
+            prefs.edit { putInt("index", (i + 1) % local.size) }
+            local[i]
         }
-        pool.first()
     }
 
     fun refill() {
-        val encrypted = synchronized(prefs) {
+        val selected = synchronized(prefs) {
             val now = System.currentTimeMillis()
-            val age = now - prefs.getLong("attempt", 0)
-            if (age in 0 until REFILL_DELAY || lines().size > 3) return
-            val blob = prefs.getString("key", null) ?: return
+            if (now - prefs.getLong("attempt", 0) in 0 until 900_000L || lines("lines").size > 5) return
             prefs.edit { putLong("attempt", now) }
-            blob
+            language
         }
-        // Failures leave unused quotes in place and retry only after the cooldown.
-        val fresh = runCatching { generateQuotes(cipher.decrypt(encrypted), model) }.getOrNull() ?: return
+        val fresh = runCatching { quoteFeed(BuildConfig.CLIENT_URL, selected) }.getOrNull() ?: return
         synchronized(prefs) {
-            if (prefs.getString("key", null) != encrypted) return
-            val pool = (lines() + fresh).distinct()
-            prefs.edit { putString("lines", pool.joinToString("\n")) }
+            if (selected != language) return
+            val pool = (lines("lines") + fresh.shuffled()).distinct().minus(lines("used").toSet()).take(24)
+            if (pool.isNotEmpty()) prefs.edit { putString("lines", pool.joinToString("\n")) }
         }
     }
 }

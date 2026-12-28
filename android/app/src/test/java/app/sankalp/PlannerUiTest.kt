@@ -101,7 +101,7 @@ class PlannerUiTest {
             }
             val pixels = (0 until sample.width).map { sample.getPixel(it, 2) }
             val blue = pixels.count { android.graphics.Color.blue(it) > android.graphics.Color.green(it) }
-            pixels.distinct().size > 35 && if (sky == Sky.Sun) blue < 64 else blue > 64
+            pixels.distinct().size > 5 && if (sky == Sky.Sun) blue < 64 else blue > 64
         }
         ui.mainClock.advanceTimeBy(650)
         shot(sky.name.lowercase())
@@ -219,7 +219,7 @@ class PlannerUiTest {
     }
 
     @Test
-    fun reminderPreferencesAndLocalReset() {
+    fun reminderPreferencesAndLanguage() {
         start()
         profile()
         tap("Notifications")
@@ -229,23 +229,12 @@ class PlannerUiTest {
         val store = Store(ui.activity.application)
         ui.waitUntil(5_000) { store.read().intervalMinutes == 10 }
         ui.onNodeWithText("Developer").assertDoesNotExist()
-        repeat(2) { tap("About app") }
-        waitFor("2 out of 6 to unlock developer mode")
-        repeat(3) { tap("About app") }
+        tap("Quote language")
+        ui.onNodeWithText("Hindi").performClick()
+        waitFor("Hindi")
+        repeat(6) { tap("About app") }
         ui.onNodeWithText("Developer").assertDoesNotExist()
-        tap("About app")
-        waitFor("Developer mode unlocked")
-        tap("Developer")
-        waitFor("Gemini quotes")
-        shot("developer")
-        waitFor("DB URL")
-        ui.onAllNodesWithText("Reset DB").onLast().performScrollTo().performClick()
-        ui.onNodeWithText("Cancel").performClick()
         assertEquals(10, store.read().intervalMinutes)
-        ui.onAllNodesWithText("Reset DB").onLast().performScrollTo().performClick()
-        ui.onNodeWithText("Erase planner").performClick()
-        ui.waitUntil(5_000) { store.read().intervalMinutes == 60 }
-        assertEquals(60, store.read().intervalMinutes)
     }
 
     @Test

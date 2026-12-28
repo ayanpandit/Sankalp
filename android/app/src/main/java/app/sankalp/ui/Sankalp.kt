@@ -47,7 +47,7 @@ enum class Tab(val icon: Mark) {
     Plan(Mark.Plan), Notes(Mark.Notes), Quiet(Mark.Moon)
 }
 
-enum class Screen { Task, Note, Profile, Permissions, Reports, Developer, Create, Restore, Reminders, Alarms, AppControls }
+enum class Screen { Task, Note, Profile, Permissions, Reports, Create, Restore, Reminders, Alarms, AppControls }
 
 @Composable
 fun Sankalp(model: PlannerModel, destination: String?, consumed: () -> Unit) {
@@ -185,7 +185,6 @@ private fun PlannerApp(
                     }
                     Screen.Permissions -> Permissions(close)
                     Screen.Reports -> Reports(plan.tasks, now, close)
-                    Screen.Developer -> Developer(model, close)
                     Screen.Create, Screen.Restore -> AccountForm(model, page == Screen.Restore, close)
                     Screen.Reminders -> ReminderSettings(model, close)
                     Screen.Alarms -> AlarmSettings(close)
@@ -235,7 +234,7 @@ private fun Navigation(tab: Tab, select: (Tab) -> Unit) {
         Box(Modifier.padding(6.dp).height(48.dp)) {
             Spacer(Modifier.fillMaxWidth(1f / Tab.entries.size).fillMaxHeight().graphicsLayer {
                 translationX = direction * indicator.value * size.width
-            }.background(Color(0xFFBCF2CA), CircleShape))
+            }.background(Color(0xFFDBEDE9), CircleShape))
             Row(Modifier.fillMaxWidth().selectableGroup()) {
                 Tab.entries.forEach { item ->
                     val active = item == tab

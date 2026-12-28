@@ -63,16 +63,21 @@ internal fun notifyCheckIn(context: Context, planner: Planner, now: Long) {
         "$title — $elapsed${span(task.dueAt - now)} left"
     }
     val summary = buildString {
+        append("“$quote”\n\n")
         append(lines.joinToString("\n"))
         if (tasks.size > lines.size) append("\n+${tasks.size - lines.size} more due soon")
-        append("\n\n“$quote”")
     }
+    val completed = planner.tasks.count { it.done }
     val message = notification(context, CHECK_INS)
         .setLargeIcon(Icon.createWithResource(context, R.drawable.ic_launcher))
         .setCategory(Notification.CATEGORY_REMINDER)
         .setColor(0xFF14624F.toInt())
         .setContentTitle(if (tasks.size == 1) "1 task remaining" else "${tasks.size} tasks remaining")
-        .setContentText(lines.first())
+        .setSubText("$completed of ${planner.tasks.size} complete")
+        .setContentText("${tasks.first().title.take(36)} · ${span(tasks.first().dueAt - now)} left")
+        .setProgress(planner.tasks.size, completed, false)
+        .addAction(Notification.Action.Builder(null, "Open plan", launch(context, CHECK_INS)).build())
+        .addAction(Notification.Action.Builder(null, "Quiet time", launch(context, WAKE_UP)).build())
         .setStyle(Notification.BigTextStyle().bigText(summary))
         .setAutoCancel(true)
         .setTimeoutAfter(minOf(tasks.first().dueAt - now, planner.intervalMinutes * 60_000L))

@@ -4,7 +4,7 @@ Sankalp helps you decide what to finish, notice when you are drifting, and take 
 
 ## First launch
 
-Tap **Start**. Shuffle the animal name and portrait if you like. With a configured database, choose a password to create a cloud profile. Save your ID from **Profile** and keep your password for another device. There is no email or password recovery. This phone opens directly next time. Anyone with access to the unlocked phone can open the planner.
+Tap **Start**. Shuffle the animal name and portrait if you like. With a configured database, choose a password to create a cloud profile. Save your ID from **Profile** and keep your password for another device. There is no email recovery. The administrator can reset a cloud password. This phone opens directly next time. Anyone with access to the unlocked phone can open the planner.
 
 **Use offline for now** starts a local profile. You can connect it later from Profile. Restoring another profile replaces the local plan after confirmation.
 
@@ -25,7 +25,9 @@ The floating bar at the bottom switches between Plan, Notes and Quiet. With [app
 
 Play with the panda on the welcome screen, Plan, Notes, Quiet, sound picker, Reports or report preview. Tap to cycle through six tricks. Double-tap to see it jump or juggle oranges, hold for a hug, or swipe left or right for a cartwheel. If you have a panda avatar, you can play with it too. A single tap on the top-right picture always opens Profile.
 
-Tap **About app** in Profile to read the origin story. Tap the row six times to reveal Developer. A counter appears from the second tap. The unlock persists on this installation.
+Choose **Profile → Quote language** for English, Hindi, Hinglish or Bengali. About app explains the origin of Sankalp.
+
+Use the [web planner](../web/README.md) with your cloud ID and password. The [admin console](../admin/README.md) lets the database operator read and edit synced information, reset passwords and delete profiles. Only sync content you are comfortable sharing with that operator.
 
 Plan starts with all tasks, unfinished first and ordered by deadline. Tap a date to filter by deadline. Tap it again, use **Show all tasks**, or reselect Plan to clear the filter and scroll to the top. Tap the date heading for more dates. The circle completes or reopens a task. Tap the card to edit or delete it. Progress counts each task once. Elapsed time measures time since posting, including breaks.
 
@@ -43,8 +45,6 @@ The [report guide](../android/docs/reports.md) explains which tasks count, calen
 
 ## Data boundaries
 
-[Neon sync](sync.md) is optional. Tasks, notes, quiet end time and task reminder preferences travel together. Selected apps, usage, audio, alarm preferences, API keys and generated images stay on the device unless you share an image. Gemini gets a generic request for short jokes. Built-in lines work without a key. The planner is readable by the database owner.
-
-**Profile → Developer → Reset DB** clears the current planner, usage rules, saved usage, private report cache and sound choices. A connected account must first accept the reset in the cloud. The profile, Gemini key, original music, downloaded files and Android’s own usage records remain.
+[Neon sync](sync.md) is optional. Tasks, notes, quiet end time and task reminder preferences travel together. Selected apps, usage, audio, alarm preferences, quote preferences and generated images stay on the device unless you share an image. Gemini gets a generic request for short jokes. Built-in lines work without a key. The planner is readable by the database owner.
 
 **Profile → Delete account** asks for confirmation. A connected profile is deleted from the active database with its planner and all sessions. An offline profile is removed from this phone only. Deletion also clears device preferences, saved keys, sounds, weather, app rules, extensions and the report cache. It cannot recall exports, clear other installations’ local files or remove provider backups. See [deletion details](sync.md).

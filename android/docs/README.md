@@ -2,13 +2,13 @@
 
 ## Install the personal build
 
-Copy **Sankalp 3.1 (build 5)** from `android/output/Sankalp.apk` to a phone running Android 8.0 or newer. Open the file and follow Android’s installer. To update an existing installation in place, use the same signing key.
+Copy **Sankalp 4.0 (build 6)** from `android/output/Sankalp.apk` to a phone running Android 8.0 or newer. Open the file and follow Android’s installer. To update an existing installation in place, use the same signing key.
 
 [Google’s Play Protect guidance for India](https://blog.google/intl/en-in/products/launching-enhanced-fraud-protection-pilot-in-india/) explains why declaring an Accessibility service can trigger an installation block before a user grants access. Version 3.1 removes that service. Play Protect still evaluates the APK. If Android blocks installation, keep protection enabled and check the exact message against [Google’s warning and appeal guide](https://developers.google.com/android/play-protect/warning-dev-guidance).
 
 ## First launch
 
-Tap **Start** and choose **Use offline for now** or create a cloud profile if configured. Save your cloud ID and password for recovery. Tap the top-right profile picture to find reports and settings. Tap **About app** six times to reveal Developer.
+Tap **Start** and choose **Use offline for now** or create a cloud profile if configured. Save your cloud ID and password for recovery. Tap the top-right profile picture to find reports and settings. Choose reminder language in **Profile → Quote language**.
 
 - Start with tasks and notes without granting permissions. Use **Profile → Permissions** when you want notifications, exact alarms, automatic local weather or selected-app usage. Android confirms access.
 - Set check-ins in **Profile → Notifications** and wake-ups in **Profile → Alarms**. Test a one-minute alarm with the phone locked before relying on it for sleep. See the [physical device checklist](alarms.md).
@@ -18,7 +18,7 @@ Tap **Start** and choose **Use offline for now** or create a cloud profile if co
 
 Open `android/app` as the Gradle root. Use JDK 17 or 21, Android SDK platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` or create an ignored `android/app/local.properties` containing `sdk.dir=/absolute/path/to/Android/sdk`.
 
-For a cloud-enabled build, follow [Neon setup](../../docs/sync.md) first. With no generated client properties the build starts in local mode. A working configured URL can be added under Profile → Developer. The Gradle script reads only the restricted client properties. Never put the owner URL in this file.
+For a cloud-enabled build, follow [Neon setup](../../docs/sync.md) first. With no generated client properties the build starts in local mode. The Gradle script reads only the restricted client properties. Never put the owner URL in this file.
 
 From the repository root run
 

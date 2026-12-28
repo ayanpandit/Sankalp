@@ -37,6 +37,7 @@ class AlarmReceiverTest {
         Alarms.refresh(app, CHECK)
         val extras = checkNotNull(shadowOf(manager).getNotification(CHECK_IN_ID)).extras
         assertTrue(extras.getCharSequence(Notification.EXTRA_TITLE).toString().contains("1 task remaining"))
+        assertEquals(listOf("Open plan", "Quiet time"), checkNotNull(shadowOf(manager).getNotification(CHECK_IN_ID)).actions.map { it.title.toString() })
         val digest = extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
         assertTrue(digest.contains("Practice — 20m elapsed"))
         assertTrue(digest.contains("left") && digest.contains("“"))

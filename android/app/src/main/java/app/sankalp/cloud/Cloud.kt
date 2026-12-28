@@ -24,12 +24,6 @@ class Cloud(context: Context) {
 
     fun accountId(): String? = runCatching { vault.read().run { accountAt(url) } }.getOrNull()
 
-    suspend fun setUrl(url: String) = io {
-        val next = Credentials(overrideUrl = url.ifBlank { null })
-        if (next.url.isNotBlank()) check(query(next.url, "check")["ok"]?.jsonPrimitive?.boolean == true)
-        vault.save(next)
-    }
-
     suspend fun create(name: String, password: String, planner: String) =
         signIn("create", UUID.randomUUID().toString(), password, name, planner)
 

@@ -43,7 +43,7 @@ fun Welcome(model: PlannerModel) {
                             Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value },
                             contentScale = if (this@BoxWithConstraints.maxWidth > side * 1.3f) ContentScale.Fit else ContentScale.Crop,
                             alignment = Alignment.BottomCenter)
-                        Panda(Modifier.align(Alignment.BottomCenter).padding(bottom = side * .095f).size(side * .61f))
+                        Panda(Modifier.align(Alignment.BottomCenter).padding(bottom = side * .095f).size(side * .43f))
                         Text("Sankalp", Modifier.statusBarsPadding().padding(top = 14.dp), color = Ink, style = title)
                     }
                     Column(Modifier.widthIn(max = 480.dp).padding(horizontal = 28.dp, vertical = 22.dp),
@@ -87,7 +87,7 @@ fun AccountForm(model: PlannerModel, restoring: Boolean, close: () -> Unit) {
                     }
                 }
             }
-            Text("Set a password once to restore your plans on another device. This phone stays signed in.",
+            Text("Use your ID and password on other devices. The administrator can view and edit synced tasks and notes.",
                 color = Soft)
         }
         if (model.host != null) {
@@ -101,7 +101,7 @@ fun AccountForm(model: PlannerModel, restoring: Boolean, close: () -> Unit) {
                 else model.restore(id, password, close)
             }
         } else {
-            Text("Choose a database in Profile → Developer to use cloud accounts.", color = Orange)
+            Text("Cloud accounts are unavailable in this build.", color = Orange)
         }
         if (model.name == null) {
             TextButton({ model.offline(name) }, Modifier.align(Alignment.CenterHorizontally)) {

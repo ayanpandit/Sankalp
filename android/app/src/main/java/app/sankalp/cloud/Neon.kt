@@ -40,6 +40,18 @@ internal fun query(
             add(JsonPrimitive(planner))
         }
     }.toString().encodeToByteArray()
+    return execute(url, body)
+}
+
+internal fun quoteFeed(url: String, language: String): List<String> {
+    val body = buildJsonObject {
+        put("query", "SELECT sankalp.quote_feed($1::text)::text AS result")
+        putJsonArray("params") { add(JsonPrimitive(language)) }
+    }.toString().encodeToByteArray()
+    return execute(url, body).getValue("lines").jsonArray.map { it.jsonPrimitive.content }
+}
+
+private fun execute(url: String, body: ByteArray): JsonObject {
     val connection = apiUrl(url).openConnection() as HttpsURLConnection
     try {
         connection.instanceFollowRedirects = false

@@ -19,11 +19,9 @@ class QuotesTest {
         assertEquals("First reminder", nextQuote(app))
         assertEquals("Next reminder", nextQuote(app))
         assertNotEquals(nextQuote(app), nextQuote(app))
-        prefs.edit().putString("key", "opaque").putString("model", "alternate").apply()
-        assertTrue(cache.hasKey)
+        cache.select("Hindi")
+        assertTrue(cache.take().any { it in 'अ'..'ह' })
         cache.clear()
-        assertFalse(cache.hasKey)
-        assertEquals(DEFAULT_MODEL, cache.model)
         assertTrue(prefs.all.isEmpty())
     }
 }

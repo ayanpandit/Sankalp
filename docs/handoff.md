@@ -1,6 +1,6 @@
 # Project handoff
 
-Read [the product guide](product.md) and [Android setup](../android/docs/README.md). Android is a single Kotlin module. There is no web server or Mac implementation in this repository.
+Read [the product guide](product.md) and [Android setup](../android/docs/README.md). Android is a single Kotlin module. The web service and Admin share the same Neon profiles. The Mac client is reserved for later.
 
 ## Where to work
 
@@ -13,6 +13,8 @@ Read [the product guide](product.md) and [Android setup](../android/docs/README.
 | `android/docs` | Android installation, behavior, troubleshooting and license |
 | `android/output` | Latest locally exported private build |
 | `docs` | Product, handoff and cross-client sync contract |
+| `web` | [Browser planner, Node API and Gemini delivery](../web/README.md) |
+| `admin` | [Private Android management console](../admin/README.md) |
 | `mac` | Empty destination for a later native client |
 
 ## Kotlin packages
@@ -30,7 +32,7 @@ All paths below start at `android/app/src/main/java/app/sankalp`.
 | `quotes` | [Gemini settings, prompt, response filtering, cache and offline humor](../android/docs/quotes.md) |
 | `usage` | [App picker, usage history, reminders, extensions and Android timer shortcut](../android/docs/app-controls.md) |
 | `report` | [Calendar summaries, app rankings, PNG rendering, preview and export](../android/docs/reports.md) |
-| `cloud`, `security` | [Neon transport and encrypted credentials](sync.md), separate Android Keystore keys for sync and Gemini |
+| `cloud`, `security` | [Neon transport and encrypted credentials](sync.md), Android Keystore for the sync session |
 
 ## Rendering and interaction
 

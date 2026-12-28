@@ -27,4 +27,4 @@ Migration runs in memory on read. The next write persists the new shape. Upgrade
 
 `Store.kt` keeps `planner.json` under Android’s private no-backup directory. The file is plain JSON inside the app sandbox. A shared lock protects reads and mutations across the UI and receivers. The store flushes a temporary file before an atomic rename. A remote replacement succeeds only if the local revision is unchanged. A failed read never silently replaces the file with an empty plan.
 
-A successful **Reset DB** replaces this profile’s planner with an empty one, cancels active alerts, clears app rules, archived totals, custom sounds and cached exports. It keeps the account and Gemini preferences. Already downloaded or shared images are outside this reset. The local planner is lost on uninstall unless synced. Keep the profile ID and password before changing phones.
+The local planner is lost on uninstall unless synced. Keep the profile ID and password before changing phones.

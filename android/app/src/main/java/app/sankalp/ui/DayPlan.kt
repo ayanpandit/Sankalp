@@ -37,7 +37,7 @@ import kotlin.math.sin
 
 private val longDate = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 private val shortDay = DateTimeFormatter.ofPattern("EEE")
-private val glass = Color(0xF5FCFFFB)
+private val glass = Color(0xFAFFFFFF)
 private val rim = BorderStroke(1.dp, Color(0xFFD3E2DA))
 
 fun dayLabel(date: LocalDate): String = when (date) {
@@ -73,6 +73,8 @@ internal fun DayPlan(
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (weather.status != WeatherStatus.Starting) Landscape(weather.weather, scroll)
+        Spacer(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to Color.Transparent, .22f to Paper.copy(.35f), .42f to Paper.copy(.94f))))
         LazyColumn(Modifier.safeDrawingPadding().widthIn(max = 600.dp).fillMaxSize()
             .padding(bottom = DockSpace - 10.dp), state = scroll,
             contentPadding = PaddingValues(margin, gap, margin, gap),
@@ -160,9 +162,9 @@ private fun Overview(
                 ProfileButton(name, settings)
             }
             Spacer(Modifier.height(if (compact) 7.dp else 14.dp))
-            Column(Modifier.fillMaxWidth(.55f), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+            Column(Modifier.fillMaxWidth(.60f), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
                 WeatherBadge(state, permissions)
-                Surface(shape = RoundedCornerShape(19.dp), color = glass, border = rim) {
+                Surface(shape = Corners, color = glass, border = rim) {
                     Column(Modifier.fillMaxWidth().heightIn(min = if (compact) 80.dp else 94.dp)
                         .padding(horizontal = 13.dp, vertical = if (compact) 8.dp else 12.dp),
                         verticalArrangement = Arrangement.Center) {
@@ -185,7 +187,7 @@ private fun Overview(
             }
         }
         Box(Modifier.matchParentSize().padding(top = 49.dp), contentAlignment = Alignment.BottomEnd) {
-            Panda(Modifier.fillMaxWidth(.46f).fillMaxHeight().island(state.weather?.sky), state.weather?.sky)
+            Panda(Modifier.fillMaxWidth(.37f).fillMaxHeight().island(state.weather?.sky), state.weather?.sky)
             key(day) { Celebrate(done) }
         }
     }
@@ -224,7 +226,7 @@ private fun DateStrip(
             repeat(7) { index ->
                 val current = first.plusDays(index.toLong())
                 val chosen = current == day
-                val color by animateColorAsState(if (chosen) Pine else if (current == today) Color(0xFFC4F0D4)
+                val color by animateColorAsState(if (chosen) Pine else if (current == today) Color(0xFFD4E7E3)
                     else Color.Transparent, label = "date")
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(color)
                     .semantics { selected = chosen; contentDescription = current.format(longDate) }

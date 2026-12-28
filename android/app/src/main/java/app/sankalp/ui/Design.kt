@@ -22,30 +22,24 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.sankalp.R
 
-val Ink = Color(0xFF1B3431)
-val Pine = Color(0xFF14624F)
-val Mint = Color(0xFFDDF3E5)
-val Paper = Color(0xFFF5F8F4)
+val Ink = Color(0xFF192F38)
+val Pine = Color(0xFF245C58)
+val Mint = Color(0xFFE5F0ED)
+val Paper = Color(0xFFF4F6F7)
 val Soft = Color(0xFF606F6B)
 val Line = Color(0xFFD1DED6)
 val Outline = BorderStroke(1.dp, Line)
 val Orange = Color(0xFFB54B23)
-val Lilac = Color(0xFFEDE9FD)
-val Peach = Color(0xFFFFEBD7)
-val Corners = RoundedCornerShape(22.dp)
+val Lilac = Color(0xFFEBEFF6)
+val Peach = Color(0xFFF8EFE3)
+val Corners = RoundedCornerShape(15.dp)
 
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Nunito = FontFamily(listOf(500, 700, 800, 900).map {
-    Font(R.font.nunito, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
-})
-
-val title = TextStyle(fontFamily = Nunito, fontSize = 32.sp, lineHeight = 36.sp,
-    fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+val title = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 32.sp, lineHeight = 36.sp,
+    fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
 val heading = title.copy(fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.4).sp)
-val body = TextStyle(fontFamily = Nunito, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-val strong = body.copy(fontWeight = FontWeight.ExtraBold)
+val body = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal)
+val strong = body.copy(fontWeight = FontWeight.SemiBold)
 val small = body.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
 
 @Composable
@@ -136,10 +130,10 @@ fun IllustratedCard(
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
             0f to shade, .42f to shade.copy(.91f), .85f to Color.Transparent)),
             contentAlignment = Alignment.CenterEnd) {
-            Panda(Modifier.fillMaxWidth(.45f).fillMaxHeight().padding(5.dp))
+            Panda(Modifier.fillMaxWidth(.33f).fillMaxHeight().padding(5.dp))
         }
-        Spacer(Modifier.fillMaxWidth().aspectRatio(2.45f))
-        Column(Modifier.fillMaxWidth(.55f).padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+        Spacer(Modifier.fillMaxWidth().aspectRatio(3.1f))
+        Column(Modifier.fillMaxWidth(.67f).padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
