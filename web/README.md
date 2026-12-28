@@ -18,7 +18,7 @@ The browser reads on sign-in or refresh and saves on submission. If another devi
 
 ## Operations
 
-- `server.mjs` serves the Vite output from `dist` and two JSON endpoints. `src/main.jsx` handles sign-in, the account directory and shared dialogs. `src/Planner.jsx` holds planner views and editing. `src/reminders.js` handles browser alerts and quotes. `src/mobile.js` provides the standalone Admin transport. The landscape comes from the Android assets in this checkout.
+- `server.mjs` serves the Vite output from `dist` and two JSON endpoints. `src/main.jsx` handles sign-in, the account directory and shared dialogs. `src/Planner.jsx` holds planner views and editing. `src/reminders.js` handles browser alerts and quotes. `src/mobile.js` sends Admin actions to the native Android HTTPS client over a local message channel. The landscape comes from the Android assets in this checkout.
 - `db.mjs` connects to Neon with verified TLS. Startup applies `feed.sql` for the quote table and a read-only function available to the restricted phone login. `quotes.mjs` checks hourly and generates new lines when a batch reaches four hours. Gemini usage may incur charges. A failed refresh preserves the previous lines.
 - The service has owner access. Keep it on a trusted machine. For remote use put it behind HTTPS, restrict /admin and /manage to a private network, add per-client request limits and keep secrets and request bodies out of logs. The included sign-in throttle is shared across clients. There is no hosted deployment in this repository.
 - For a smoke check create a disposable account, save a task and note, open the account in Admin and check that a competing save fails. Reset its password, verify the old session fails, then delete only that disposable account.

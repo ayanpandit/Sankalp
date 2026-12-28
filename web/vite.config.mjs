@@ -18,27 +18,38 @@ function mobileTarget() {
   const publicKey = createPublicKey(
     readFileSync('../admin/app/settings.key'),
   ).export({ format: 'jwk' })
-  return { host: url.hostname, path: url.pathname, salt, publicKey }
+  return {
+    name: 'sankalp-admin',
+    config() {
+      return { define: { __MOBILE__: JSON.stringify({ salt, publicKey }) } }
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'neon.json',
+        source: JSON.stringify({ host: url.hostname, path: url.pathname }),
+      })
+    },
+  }
 }
 const backend = 'http://127.0.0.1:' + (process.env.PORT || 4180)
-export default defineConfig(({ mode, command }) => ({
-  plugins: [react()],
-  define: {
-    __MOBILE__: JSON.stringify(
-      mode === 'mobile' && command === 'build' ? mobileTarget() : null,
-    ),
-  },
-  server: {
-    fs: {
-      deny: [
-        '.env',
-        '.env.*',
-        '*.{crt,pem,key}',
-        '**/.git/**',
-        '**/.runtime.json*',
-      ],
+export default defineConfig(({ mode, command }) => {
+  const mobile = mode === 'mobile' && command === 'build'
+  return {
+    plugins: [react(), mobile && mobileTarget()],
+    define: mobile ? {} : { __MOBILE__: 'null' },
+    server: {
+      fs: {
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key}',
+          '**/.git/**',
+          '**/.runtime.json*',
+        ],
+      },
+      proxy: { '/api': backend, '/manage': backend },
     },
-    proxy: { '/api': backend, '/manage': backend },
-  },
-  build: { target: 'chrome100' },
-}))
+    build: { target: 'chrome100' },
+  }
+})

@@ -50,40 +50,43 @@ async function seal(data) {
     key: encode(await crypto.subtle.wrapKey('raw', key, publicKey, rsa)),
   }
 }
+
+let port
+let requestId = 0
+let pending
+if (mobile) {
+  window.addEventListener('message', (event) => {
+    if (event.data !== 'sankalp-admin' || !event.ports[0] || port) return
+    port = event.ports[0]
+    port.onmessage = ({ data }) => {
+      const { id, result } = JSON.parse(data)
+      if (pending?.id !== id) return
+      clearTimeout(pending.timer)
+      if (result.error) pending.reject(new Error(result.error))
+      else pending.resolve(result)
+      pending = undefined
+    }
+  })
+}
+
 export async function manage(credential, action, data) {
   if (action === 'configure') data = { sealed: await seal(data) }
-  const { host, path } = target
-  const endpoint = 'https://api.' + host.slice(host.indexOf('.') + 1) + '/sql'
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 30000)
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      redirect: 'error',
-      cache: 'no-store',
-      credentials: 'omit',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'Neon-Connection-String':
-          'postgresql://sankalp_admin_app:' +
-          credential +
-          '@' +
-          host +
-          path +
-          '?sslmode=require',
-      },
-      body: JSON.stringify({
-        query: 'SELECT sankalp.mobile_manage($1::jsonb)::text AS result',
-        params: [JSON.stringify({ ...data, action })],
-      }),
-    })
-    if (!response.ok)
-      throw Error('Check your password and internet connection.')
-    const result = JSON.parse((await response.json()).rows[0].result)
-    if (result.error) throw Error(result.error)
-    return { ...result, host }
-  } finally {
-    clearTimeout(timer)
-  }
+  if (!port)
+    throw Error('Android connection unavailable. Reopen Admin and try again.')
+  if (pending) throw Error('Wait for the current request to finish.')
+  const id = ++requestId
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending = undefined
+      reject(
+        new Error(
+          'No reply from Android. Check your connection and refresh before retrying.',
+        ),
+      )
+    }, 45000)
+    pending = { id, timer, resolve, reject }
+    port.postMessage(
+      JSON.stringify({ id, credential, request: { ...data, action } }),
+    )
+  })
 }

@@ -1,4 +1,3 @@
-import { flushSync } from 'react-dom'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Planner } from './Planner'
@@ -6,7 +5,7 @@ import './style.css'
 import { mobile, derive, manage } from './mobile'
 
 const admin = mobile || location.pathname === '/admin'
-function Login({ login, busy }) {
+function Login({ login, busy, message }) {
   const [create, setCreate] = useState(false)
   return (
     <section className="login">
@@ -67,6 +66,11 @@ function Login({ login, busy }) {
             </label>
             <small>8 characters minimum, up to 64 UTF-8 bytes.</small>
           </>
+        )}
+        {message && (
+          <p className="danger" role="status">
+            {message}
+          </p>
         )}
         <button disabled={busy} className="primary">
           {busy
@@ -245,7 +249,7 @@ function App() {
   function signOut() {
     key.current = ''
     if (!admin) sessionStorage.removeItem('session')
-    location.reload()
+    startSession()
   }
   useEffect(() => {
     if (!mobile || !directory) return
@@ -351,12 +355,13 @@ function App() {
             {...{ modal, api }}
           />
         ) : (
-          <Login {...{ login, busy }} />
+          <Login {...{ login, busy, message }} />
         )}
       </main>
       {dialog ? (
         <Modal {...{ dialog, close, run, busy, message }} />
       ) : (
+        (account || directory) &&
         message && (
           <output role="status" onClick={() => notify('')}>
             {message}
@@ -366,4 +371,9 @@ function App() {
     </>
   )
 }
-flushSync(() => createRoot(document.getElementById('root')).render(<App />))
+const root = createRoot(document.getElementById('root'))
+let session = 0
+function startSession() {
+  root.render(<App key={++session} />)
+}
+startSession()
