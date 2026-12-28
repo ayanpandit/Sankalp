@@ -12,6 +12,7 @@ import app.sankalp.MainActivity
 import app.sankalp.ui.SankalpTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,19 @@ class AppControlsUiTest {
     private fun waitFor(text: String) {
         ui.waitUntil(5_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         ui.waitForIdle()
+    }
+
+    @Test fun savedLimitIsVisibleWithoutRequestingUsageAccess() {
+        val app = ui.activity.application
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(
+            AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED
+        )
+        UsageAlerts.update(app, AppRule("example.video", "Video Diary", limit = 40))
+        ui.runOnIdle { ui.activity.setContent { SankalpTheme { AppControls({}) } } }
+        waitFor("Usage Access is off")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Daily limit · 40m"))
+        ui.onNodeWithText("Android app timer").performScrollTo().assertIsDisplayed()
+        assertNull(shadowOf(app).nextStartedActivity)
     }
 
     @Test fun chooseEditAndRemoveOneApp() {

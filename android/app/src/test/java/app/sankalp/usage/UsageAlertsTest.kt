@@ -7,7 +7,11 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
+import android.content.Intent
 import android.os.Process
+import android.provider.Settings
 import app.sankalp.data.Quiet
 import app.sankalp.data.Store
 import java.time.ZonedDateTime
@@ -48,36 +52,43 @@ class UsageAlertsTest {
         Store(app).clear()
     }
 
-    @Test fun blockerReturnsHomeOnlyForAnOverLimitOptInApp() {
-        access()
-        val rule = AppRule("example.social", "Social", limit = 1, block = true)
-        UsageAlerts.update(app, rule)
-        val now = System.currentTimeMillis()
-        val today = ZonedDateTime.now().toLocalDate().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-        org.junit.Assume.assumeTrue(now - today > 2 * MINUTE)
-        event(rule.packageName, now - 2 * MINUTE, UsageEvents.Event.ACTIVITY_RESUMED)
-        val controller = org.robolectric.Robolectric.buildService(LimitService::class.java).create()
-        val service = controller.get()
-        service.onServiceConnected()
-        fun open(name: String) {
-            service.onAccessibilityEvent(android.view.accessibility.AccessibilityEvent(
-                android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-            ).apply { packageName = name })
+    @Test fun legacyRulesKeepLimitsWithoutRequiringAccessOrSchedulingChecks() {
+        access(AppOpsManager.MODE_IGNORED)
+        val prefs = UsageAlerts.prefs(app)
+        prefs.edit().putString("apps",
+            """[{"packageName":"example.social","label":"Social","limit":25,"interval":10,"block":true}]"""
+        ).apply()
+        val rule = AppRule("example.social", "Social", limit = 25, interval = 10)
+        assertEquals(listOf(rule), UsageAlerts.rules(app))
+        UsageAlerts.update(app, rule.copy(limit = 30))
+        assertEquals(listOf(rule.copy(limit = 30)), UsageAlerts.rules(app))
+        assertTrue("block" !in prefs.getString("apps", null).orEmpty())
+        assertTrue(shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+        assertNull(usageBetween(app, 0, System.currentTimeMillis()))
+    }
+
+    @Test fun appTimerTargetsTheSelectedPackageAndFallsBackWhenUnavailable() {
+        val opened = mutableListOf<Intent>()
+        var supported = true
+        val context = object : ContextWrapper(app) {
+            override fun startActivity(intent: Intent) {
+                if (!supported && intent.action == Settings.ACTION_APP_USAGE_SETTINGS) throw ActivityNotFoundException()
+                opened.add(intent)
+            }
         }
-        open("example.other")
-        val actions = shadowOf(service).globalActionsPerformed
-        assertTrue(actions.isEmpty())
-        open(rule.packageName)
-        val loop = shadowOf(android.os.Looper.getMainLooper())
-        repeat(60) { if (actions.isEmpty()) { Thread.sleep(10); loop.idle() } }
-        assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME), actions)
-        controller.destroy()
+        context.openAppTimer("example.video")
+        assertEquals(Settings.ACTION_APP_USAGE_SETTINGS, opened.single().action)
+        assertEquals("example.video", opened.single().getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+        supported = false
+        context.openAppTimer("example.video")
+        assertEquals(Settings.ACTION_SETTINGS, opened.last().action)
+        assertNull(opened.last().getStringExtra(Intent.EXTRA_PACKAGE_NAME))
     }
 
     @Test fun extraTimeCountsOnceAcrossPeriodsAndResetsAtMidnight() {
         access()
         val phone = RuntimeEnvironment.getApplication()
-        val rule = AppRule("example.social", "Social", limit = 25, block = true)
+        val rule = AppRule("example.social", "Social", limit = 25)
         val now = ZonedDateTime.now()
         val today = now.toLocalDate()
         UsageAlerts.update(phone, rule)
@@ -88,8 +99,6 @@ class UsageAlertsTest {
         val from = today.minusDays(2).atStartOfDay(now.zone).toInstant().toEpochMilli()
         val until = now.toInstant().toEpochMilli()
         assertEquals(15, usageBetween(phone, from, until)!!.single().extraMinutes)
-        assertEquals(false, phone.canBlock(phone.packageName))
-        assertEquals(false, phone.canBlock("com.android.settings"))
         UsageAlerts.update(phone, rule, removing = true)
         assertEquals(0, extra.minutes(rule.packageName, today))
     }

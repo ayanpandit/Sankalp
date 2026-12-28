@@ -40,17 +40,20 @@ class UsageReceiver : BroadcastReceiver() {
 }
 
 object UsageAlerts {
+    // Older installs can have retired options in a saved rule. Keep their limits and alerts.
+    private val ruleJson = Json { ignoreUnknownKeys = true }
+
     internal fun prefs(context: Context) = context.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE)
 
     internal fun rules(context: Context): List<AppRule> =
-        Json.decodeFromString(prefs(context).getString("apps", null) ?: "[]")
+        ruleJson.decodeFromString(prefs(context).getString("apps", null) ?: "[]")
 
     @Synchronized
     internal fun update(context: Context, rule: AppRule, removing: Boolean = false) {
         val others = rules(context).filterNot { it.packageName == rule.packageName }
         val next = if (removing) others else others + rule
         prefs(context).edit {
-            putString("apps", Json.encodeToString(next))
+            putString("apps", ruleJson.encodeToString(next))
             remove(rule.packageName)
         }
         if (removing) {

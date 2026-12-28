@@ -15,10 +15,6 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
-        <intent>
-            <action android:name="android.intent.action.MAIN"/>
-            <category android:name="android.intent.category.HOME"/>
-        </intent>
     </queries>
     <application
         android:label="Sankalp"
@@ -45,13 +41,6 @@
         <provider android:name=".alarm.NotificationSoundProvider"
             android:authorities="${applicationId}.sounds"
             android:exported="false" android:grantUriPermissions="true"/>
-        <service android:name=".usage.LimitService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:label="Sankalp app limits" android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService"/>
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/limit_service"/>
-        </service>
         <service android:name=".alarm.RingService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
         <receiver android:name=".usage.UsageReceiver" android:exported="false">

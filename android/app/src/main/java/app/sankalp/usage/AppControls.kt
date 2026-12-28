@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.sankalp.alarm.Alarms
 import app.sankalp.ui.*
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -45,16 +47,22 @@ private data class ControlsState(
     val rules: List<AppRule>,
     val totals: Map<String, Usage>?,
     val access: Boolean,
-    val blocking: Boolean,
+    val alertsPaused: Boolean,
     val extra: Map<String, Int>
 )
 
 private fun Context.controlsState(): ControlsState {
     val selected = UsageAlerts.rules(this)
     val access = hasUsageAccess()
+    val now = ZonedDateTime.now()
+    val extensions = Extensions(this)
     return ControlsState(
-        selected, if (access) usageToday(selected, ZonedDateTime.now()) else null, access,
-        blockingEnabled(), selected.associate { it.packageName to Extensions(this).minutes(it.packageName, java.time.LocalDate.now()) }
+        rules = selected,
+        totals = if (access) usageToday(selected, now) else null,
+        access = access,
+        alertsPaused = selected.any { it.alerts } &&
+            (!Alarms.notificationsAllowed(this) || !UsageAlerts.channelEnabled(this)),
+        extra = selected.associate { it.packageName to extensions.minutes(it.packageName, now.toLocalDate()) }
     )
 }
 
@@ -98,29 +106,35 @@ fun AppControls(back: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text("Today • Selected apps", style = small, color = Pine)
                         val totals = state.totals
-                        if (totals == null || totals.isEmpty()) {
-                            Text("Know your habits", style = heading)
-                        } else {
-                            Text(usageText(totals.values.sumOf { it.millis }), style = title)
-                            Text(opensText(totals.values.sumOf { it.opens }), style = strong)
+                        when {
+                            state.rules.isEmpty() -> Text("Set a daily limit", style = heading)
+                            !state.access -> Text("Usage Access is off", style = heading)
+                            totals == null -> Text("Usage data unavailable", style = heading)
+                            else -> {
+                                Text(usageText(totals.values.sumOf { it.millis }), style = title)
+                                Text(opensText(totals.values.sumOf { it.opens }), style = strong)
+                            }
                         }
                     }
                     Panda(Modifier.size(82.dp))
                 }
-                if (!state.access) {
-                    Text("Usage data is off. Manage access in Profile → Permissions.")
-                }
                 if (state.rules.isEmpty()) {
-                    Text("Choose apps to see your screen time and get a reminder when you reach a limit.")
+                    Text("Choose an app to track screen time and get reminders. You can keep using it after the limit.")
+                    if (!state.access) Text("You can choose apps before giving Usage Access.", style = small)
                     Primary("Choose an app", mark = Mark.Plus) { picking = true }
                 } else {
-                    if (state.access && state.totals == null) Text("Usage data is unavailable.")
+                    if (!state.access) {
+                        Text("To start tracking and get reminders, turn on Usage Access in Profile → Permissions.")
+                    } else if (state.alertsPaused) {
+                        Text("Reminders are paused. Check Notifications and the App alert channel in Profile → Permissions.")
+                    }
                     Primary("Add app", mark = Mark.Plus) { picking = true }
                 }
             }
         }
-        if (!state.blocking && state.rules.any { it.block }) item {
-            Text("Blocking is off in Profile → Permissions.", color = Orange, style = small)
+        if (state.rules.isNotEmpty()) item {
+            Text("Sankalp sends reminders. To pause an app, set a separate timer in Android’s Digital Wellbeing, if available.",
+                color = Soft, style = small)
         }
         items(state.rules, key = { it.packageName }) { rule ->
             val bonus = state.extra.getValue(rule.packageName)
@@ -169,12 +183,14 @@ internal fun AppIcon(name: String) {
 
 @Composable
 private fun UsageCard(rule: AppRule, usage: Usage?, bonus: Int, modifier: Modifier, edit: () -> Unit, extend: (Int) -> Unit) {
+    val context = LocalContext.current
     val used = usage?.minutes ?: 0
     val over = used >= rule.limit
     val fraction by animateFloatAsState((used.toFloat() / rule.limit).coerceAtMost(1f), tween(480), label = "usage")
-    Surface(edit, modifier, shape = Corners, color = Color.White) {
+    Surface(modifier, shape = Corners, color = Color.White, border = Outline) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "Edit limit", onClick = edit),
+                verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(rule.packageName)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(rule.label, style = strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -182,15 +198,17 @@ private fun UsageCard(rule: AppRule, usage: Usage?, bonus: Int, modifier: Modifi
                 }
                 Symbol(Mark.Next, Soft, 18.dp)
             }
-            if (usage != null) {
+            if (usage == null) {
+                Text("Daily limit · ${duration(rule.limit)}", style = strong)
+            } else {
                 Text("${usageText(usage.millis)} of ${duration(rule.limit)} used", style = strong,
                     color = if (over) Orange else Pine)
+                if (over) Text("Daily limit reached", style = small, color = Orange)
                 Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(if (over) Peach else Mint)) {
                     Spacer(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(if (over) Orange else Pine, CircleShape))
                 }
             }
             if (bonus > 0) Text("+${duration(bonus)} granted today", style = small, color = Pine)
-            if (rule.block) Text("Block at limit", style = small, color = Orange)
             if (rule.limit < 1440) {
                 Text("Extend today", style = small)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -201,6 +219,7 @@ private fun UsageCard(rule: AppRule, usage: Usage?, bonus: Int, modifier: Modifi
             }
             val hours = if (rule.from == rule.until) "All day" else "${timeText(rule.from)} – ${timeText(rule.until)}"
             Text(if (rule.alerts) "Every ${duration(rule.interval)} of use  •  $hours" else "Alerts off", style = small, color = Soft)
+            OutlinedButton({ context.openAppTimer(rule.packageName) }) { Text("Android app timer") }
         }
     }
 }
@@ -246,9 +265,6 @@ private fun RuleEditor(
 ) {
     var limit by rememberSaveable { mutableStateOf(rule.limit.toString()) }
     var interval by rememberSaveable { mutableStateOf(rule.interval.toString()) }
-    val context = LocalContext.current
-    val canBlock = remember(rule.packageName) { context.canBlock(rule.packageName) }
-    var block by rememberSaveable { mutableStateOf(rule.block && canBlock) }
     var alerts by rememberSaveable { mutableStateOf(rule.alerts) }
     var from by rememberSaveable { mutableIntStateOf(rule.from) }
     var until by rememberSaveable { mutableIntStateOf(rule.until) }
@@ -258,10 +274,6 @@ private fun RuleEditor(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MinuteField("Daily limit (min)", limit) { limit = it }
-                if (canBlock) {
-                    Toggle("Block at limit", block) { block = it }
-                    if (block) Text("Returns you Home at the daily limit. Requires Usage Access and App blocking in Profile → Permissions.", style = small)
-                }
                 Toggle("Usage alerts", alerts) { alerts = it }
                 AnimatedVisibility(alerts) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,7 +293,7 @@ private fun RuleEditor(
         confirmButton = {
             Button({
                 save(rule.copy(limit = limit.toInt(), interval = if (alerts) interval.toInt() else rule.interval,
-                    from = from, until = until, alerts = alerts, block = block), false)
+                    from = from, until = until, alerts = alerts), false)
             }, enabled = valid) { Text("Save") }
         })
 }

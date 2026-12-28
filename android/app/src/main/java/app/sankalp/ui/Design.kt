@@ -2,9 +2,8 @@ package app.sankalp.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -28,9 +27,10 @@ import app.sankalp.R
 val Ink = Color(0xFF1B3431)
 val Pine = Color(0xFF14624F)
 val Mint = Color(0xFFDDF3E5)
-val Paper = Color(0xFFFBFAF6)
+val Paper = Color(0xFFF5F8F4)
 val Soft = Color(0xFF606F6B)
-val Line = Color(0xFFE4E7DF)
+val Line = Color(0xFFD1DED6)
+val Outline = BorderStroke(1.dp, Line)
 val Orange = Color(0xFFB54B23)
 val Lilac = Color(0xFFEDE9FD)
 val Peach = Color(0xFFFFEBD7)
@@ -90,7 +90,7 @@ fun Panel(
     modifier: Modifier = Modifier, color: Color = Color.White,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(modifier.fillMaxWidth().clip(Corners).background(color).padding(18.dp),
+    Column(modifier.fillMaxWidth().clip(Corners).background(color).border(Outline, Corners).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
@@ -121,24 +121,25 @@ fun Confirm(
 
 @Composable
 fun RoundButton(icon: Mark, label: String, tint: Color = Ink, action: () -> Unit) {
-    IconButton(action, Modifier.size(48.dp).clip(CircleShape).background(Color.White)) {
+    IconButton(action, Modifier.size(48.dp).clip(CircleShape).background(Color.White).border(Outline, CircleShape)) {
         Symbol(icon, tint, label = label)
     }
 }
 
-
 @Composable
-fun IllustratedCard(@DrawableRes art: Int, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth().clip(Corners), contentAlignment = Alignment.CenterStart) {
-        Image(painterResource(art), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
-        if (art == R.drawable.valley) {
-            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                listOf(Color(0xffe0f9ed), Color.Transparent))), contentAlignment = Alignment.CenterEnd) {
-                Panda(Modifier.fillMaxWidth(.48f).fillMaxHeight())
-            }
+fun IllustratedCard(
+    @DrawableRes art: Int, shade: Color = Mint, content: @Composable ColumnScope.() -> Unit
+) {
+    Box(Modifier.fillMaxWidth().clip(Corners).background(shade).border(1.dp, Ink.copy(.15f), Corners),
+        contentAlignment = Alignment.CenterStart) {
+        Artwork(art, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+            0f to shade, .42f to shade.copy(.91f), .85f to Color.Transparent)),
+            contentAlignment = Alignment.CenterEnd) {
+            Panda(Modifier.fillMaxWidth(.45f).fillMaxHeight().padding(5.dp))
         }
-        Spacer(Modifier.fillMaxWidth().aspectRatio(2.6f))
-        Column(Modifier.fillMaxWidth(.53f).padding(start = 16.dp, top = 10.dp, bottom = 15.dp),
-            content = content)
+        Spacer(Modifier.fillMaxWidth().aspectRatio(2.45f))
+        Column(Modifier.fillMaxWidth(.55f).padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }

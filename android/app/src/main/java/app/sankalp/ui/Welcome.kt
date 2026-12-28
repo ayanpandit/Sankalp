@@ -3,7 +3,6 @@ package app.sankalp.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +39,7 @@ fun Welcome(model: PlannerModel) {
                     Box(Modifier.fillMaxWidth().height(side), contentAlignment = Alignment.TopCenter) {
                         val zoom = remember { Animatable(1.055f) }
                         LaunchedEffect(Unit) { zoom.animateTo(1f, tween(1100, easing = LinearOutSlowInEasing)) }
-                        Image(painterResource(R.drawable.welcome), null,
+                        Artwork(R.drawable.welcome,
                             Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value },
                             contentScale = if (this@BoxWithConstraints.maxWidth > side * 1.3f) ContentScale.Fit else ContentScale.Crop,
                             alignment = Alignment.BottomCenter)

@@ -13,8 +13,7 @@ internal data class AppRule(
     val interval: Int = 15,
     val from: Int = 0,
     val until: Int = 0,
-    val alerts: Boolean = true,
-    val block: Boolean = false
+    val alerts: Boolean = true
 ) {
     init {
         require(packageName.isNotBlank() && limit in 1..1440 && interval in 1..1440)

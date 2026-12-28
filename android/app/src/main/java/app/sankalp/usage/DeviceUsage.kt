@@ -4,10 +4,13 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents.Event
 import android.app.usage.UsageEventsQuery
 import android.app.usage.UsageStatsManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Process
+import android.provider.Settings
+import android.widget.Toast
 import androidx.core.net.toUri
 import java.time.ZonedDateTime
 
@@ -22,12 +25,30 @@ internal fun Context.hasUsageAccess(): Boolean {
 }
 
 internal fun Context.openUsageAccess(): Boolean {
-    val screen = Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    val screen = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     if (Build.VERSION.SDK_INT >= 29) {
         val specific = Intent(screen).setData("package:$packageName".toUri())
-        if (runCatching { startActivity(specific) }.isSuccess) return true
+        if (openSettingsScreen(specific)) return true
     }
-    return runCatching { startActivity(screen) }.isSuccess
+    return openSettingsScreen(screen)
+}
+
+internal fun Context.openAppTimer(app: String) {
+    if (Build.VERSION.SDK_INT >= 29) {
+        val usage = Intent(Settings.ACTION_APP_USAGE_SETTINGS).putExtra(Intent.EXTRA_PACKAGE_NAME, app)
+        if (openSettingsScreen(usage)) return
+    }
+    openSettingsScreen(Intent(Settings.ACTION_SETTINGS))
+    Toast.makeText(this, "Look for Digital Wellbeing → App timers in Settings.", Toast.LENGTH_LONG).show()
+}
+
+private fun Context.openSettingsScreen(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
 
 internal fun Context.availableApps(): List<AppRule> {

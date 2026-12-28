@@ -2,24 +2,24 @@
 
 ## Set up an app
 
-1. Open **Profile → Permissions → Usage Access**. In Android Settings, enable Usage Access for Sankalp. If your phone has no direct link, open **Special app access → Usage access**.
-2. In **Profile → App controls**, tap **Choose an app** or **Add app**. Search by name or package and choose an installed launcher app in the current Android profile.
-3. Enter a daily limit and an interval in minutes. Both accept 1 to 1,440. Set **From** and **Until** to the hours when you want alerts. Equal times mean all day. A window can cross midnight.
-4. Save. Enable Notifications in Profile → Permissions for audible alerts. Turn off **Usage alerts** for an app to keep its totals without reminders. Tap an app to edit or remove it.
+1. In **Profile → App controls**, tap **Choose an app** or **Add app**. Search by name or package and choose a launcher app in the current Android profile. You can save a limit with all permissions off.
+2. Enter a daily limit and a reminder interval in minutes. Both accept 1 to 1,440. Set **From** and **Until** to the hours when you want alerts. Matching times mean all day. A window can cross midnight. Turn off **Usage alerts** to keep totals without reminders. Tap **Save**.
+3. For screen time, opens and usage alerts, turn on **Profile → Permissions → Usage Access** and confirm in Android Settings. If the direct link is unavailable, look for **Special app access → Usage access**. The planner works without this access.
+4. For audible reminders, also enable **Notifications** in **Profile → Permissions** and check the **App alert channel**. Tap an app card to edit or remove its rule.
 
 App controls shows today’s foreground time and opens. **Profile → Reports** uses the same selected apps for daily, weekly and monthly summaries. Android may supply usage from before selection. The day resets at local midnight. Time during quiet periods and outside alert hours counts toward the daily limit.
 
-## Blocking and extra time
+## Daily limits and Android app timers
 
-Enable **App blocking** in **Profile → Permissions**. Read the disclosure and enable **Sankalp app limits** in Android Accessibility. Keep Usage Access enabled. Edit only the apps you want to enforce and turn on **Block at limit** for each. This operates independently of the alert switch, hours and Quiet. The launcher, default dialer, Sankalp and protected system packages are excluded. If Android restricts accessibility access, tracking and alerts can still work.
+Sankalp reminds you when you reach a limit. You can keep using the app. Existing rules from earlier releases retain their limits, intervals and alert choices. Sankalp no longer returns you to the Home screen.
 
-`LimitService.kt` checks window package names and daily usage on this phone. It has no access to screen content. It returns the user Home when an opted-in app has used its allowance, including when reopened. Android may briefly show that app first. Split screen, system overlays, delayed usage statistics or a stopped service can affect enforcement. This is a voluntary focus tool and can be turned off.
+Tap **+5m**, **+15m** or **+30m** on a card to increase today’s reminder limit. Grants stack up to 1,440 minutes including the base limit and reset at local midnight. `Extensions.kt` records grants per date and package. Reports show extra minutes and actual foreground time separately. Removing a rule or resetting the planner clears its extension history.
 
-Tap **+5m**, **+15m** or **+30m** on an app card. Grants stack up to 1,440 minutes including the base limit. The effective limit applies to alerts and blocking and resets at local midnight. `Extensions.kt` records the granted minutes per date and package. Reports show granted and actual foreground minutes separately. Removing a rule or resetting the planner clears its extension history.
+To have Android pause an app, tap **Android app timer** on its card. On supported devices Sankalp opens [Android’s usage settings for that app](https://developer.android.com/reference/android/provider/Settings#ACTION_APP_USAGE_SETTINGS). If the shortcut is unavailable, Sankalp opens Settings. Look for [Digital Wellbeing → App timers](https://support.google.com/android/answer/9346420?hl=en), select the app and set a timer there. Availability varies by device and profile. Android manages this timer separately. Editing a Sankalp limit or granting extra time leaves it unchanged.
 
 ## When alerts arrive
 
-For a 25-minute limit and a ten-minute interval, the first alerts come at 10, 20 and 25 minutes of actual use. If you continue, reminders follow at 30, 40 and subsequent ten-minute marks. With blocking enabled, you need extra time to continue past the limit.
+For a 25-minute limit and a ten-minute interval, the first alerts come at 10, 20 and 25 minutes of actual use. If you continue, reminders follow at 30, 40 and subsequent ten-minute marks.
 
 Crossing several thresholds between checks produces one summary. Quiet time and each app’s alert hours suppress delivery. The latest unreported threshold can trigger a summary after the pause. Android may defer checks while the screen is off. Alerts use the shared notification sound and respect Android’s channel, volume and Do Not Disturb settings. Tapping an alert opens App controls.
 
@@ -40,4 +40,4 @@ Usage Access exposes device-wide activity events to Sankalp. Unselected app name
 
 Run `UsageTest`, `UsageAlertsTest` and `AppControlsUiTest` for time windows, foreground transitions, notification thresholds, date ranges, history, permission changes and the small-screen picker. On a phone, set a two-minute limit and one-minute interval. Use the app, compare App controls with today’s report and tap an audible alert to verify its destination. Check quiet time, notification denial, removal and Usage Access revocation separately.
 
-For enforcement, test a nonessential app with a one-minute limit. Try staying in it, reopening after the limit, adding five minutes and switching off blocking. Check the next day’s limit and the previous day’s extension total. The automated service test verifies the Home action with simulated Android usage events.
+With Usage Access off, save a rule and check that the limit appears without any permission prompt. Tap **Android app timer** and check the app-specific or general Settings route. If Digital Wellbeing is available, set a timer and verify that adding five minutes in Sankalp leaves it unchanged. Check the next day’s limit and the previous day’s extension total.

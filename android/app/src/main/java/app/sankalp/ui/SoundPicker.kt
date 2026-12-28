@@ -174,7 +174,7 @@ private fun SoundControls(use: SoundUse, original: AlarmSound, saved: (AlarmSoun
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
         .padding(horizontal = 22.dp).padding(bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        IllustratedCard(R.drawable.sound) {
+        IllustratedCard(R.drawable.lake, Lilac) {
             Text(use.label, style = heading)
             Text(if (alarm) "Loops when quiet time ends." else "Plays once for task and app alerts.", style = small)
         }

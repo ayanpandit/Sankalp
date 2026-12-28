@@ -25,12 +25,20 @@ All paths below start at `android/app/src/main/java/app/sankalp`.
 | `PlannerModel.kt` | Lifecycle, serialized disk changes, alarm reconciliation, profile and cloud conflict handling |
 | `data` | [Tasks, notes, migration and atomic storage](../android/docs/data.md) |
 | `ui` | Compose screens, profile, centralized permissions, shared theme and interactive panda |
-| `weather` | [Place selection, current weather cache and animated scenes](../android/docs/permissions.md) |
+| `weather` | [Foreground approximate location, weather cache and animated scenery](../android/docs/permissions.md) |
 | `alarm` | [Task delivery and quiet scheduling](../android/docs/alarms.md), [audio import, rendering and playback](../android/docs/audio.md) |
 | `quotes` | [Gemini settings, prompt, response filtering, cache and offline humor](../android/docs/quotes.md) |
-| `usage` | [App picker, blocking service, extensions, usage history and alerts](../android/docs/app-controls.md) |
+| `usage` | [App picker, usage history, reminders, extensions and Android timer shortcut](../android/docs/app-controls.md) |
 | `report` | [Calendar summaries, app rankings, PNG rendering, preview and export](../android/docs/reports.md) |
 | `cloud`, `security` | [Neon transport and encrypted credentials](sync.md), separate Android Keystore keys for sync and Gemini |
+
+## Rendering and interaction
+
+`ui/Sankalp.kt` owns the tab and scroll state. The clock updates once a second for an active Quiet countdown and less often elsewhere. The weather collector runs only on a visible, resumed Plan. Returning from another tab reuses the last scene while refreshing the reading.
+
+`ui/Artwork.kt` decodes local illustrations off the UI thread into a bounded 14 MiB cache. `weather/Atmosphere.kt` draws the light and weather particles at different depths behind the list. `ui/PandaIsland.kt` projects a small seasonal platform under the Plan mascot. `ui/Panda.kt` handles touch, accessible actions and drawing on its own layer. Both animated scenes and the panda respect Android’s disabled animation scale.
+
+`PandaTest` covers gesture handling and scroll handoff. `PlannerUiTest` exercises navigation, compact layouts, long lists, weather, settings and report previews. Inspect the generated screenshots and verify scrolling, battery use and frame pacing on a phone.
 
 ## Change flow
 

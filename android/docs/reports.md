@@ -23,11 +23,11 @@ Usage rows rank all selected apps by foreground time. The current period refresh
 
 ## PNGs
 
-Tap **Save or share report**. The preview is a snapshot of that period. **Hide app names** replaces names with numbered labels and preserves their times. Check the image before sending it. It omits the account, task titles and note text. With app rows it is 1080 × 1350 and displays the top three plus totals across the selection, including any extra minutes granted. A task-only image is 1080 × 1080.
+Tap **Save or share report**. The preview freezes the figures for that period. Play with the panda here. The downloaded or shared PNG shows the panda sitting still. **Hide app names** replaces names with numbered labels and preserves their times. Check the image before sending it. It omits the account, task titles and note text. With app rows it is 1080 × 1350 and displays the top three plus totals across the selection, including any extra minutes granted. A task-only image is 1080 × 1080.
 
 - **Download** saves to Downloads/Sankalp on Android 10+. Android 8 and 9 open a document picker for the destination.
 - **Share** opens the system chooser with one PNG and temporary read access. Select a messaging or social app there. No post is sent automatically.
 
-`Report.kt` defines dates and counts. `Reports.kt` joins them to device usage. `ReportImage.kt` renders one bitmap off the UI thread. `ReportActions.kt` previews and exports those same pixels. `ReportExport.kt` publishes completed downloads through MediaStore and shares private cache files through a narrowly scoped FileProvider. The next export prunes cached images older than a day.
+`Report.kt` defines dates and counts. `Reports.kt` joins them to device usage. `ReportImage.kt` renders the report off the UI thread. `ReportActions.kt` places the live panda over the preview and uses the same report data, privacy selection and mascot coordinates for the final PNG. `ReportExport.kt` publishes completed downloads through MediaStore and shares private cache files through a narrowly scoped FileProvider. The next export prunes cached images older than a day.
 
 `ReportTest` covers midnight, leap years, daylight saving, reopens, late work and rankings. `ReportImageTest` covers PNG rendering, masking, share grants, download publishing and failed-write cleanup. Check Android’s chooser and a real recipient app on a device before sharing sensitive information.

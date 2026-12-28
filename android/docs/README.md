@@ -2,9 +2,17 @@
 
 ## Install the personal build
 
-Copy `android/output/Sankalp.apk` to your Android 8.0 or newer phone, open it and allow installation from the app you used to open the file if prompted. With an authorized USB debugging device, you can also run `adb install -r android/output/Sankalp.apk` from the repository root.
+Copy **Sankalp 3.1 (build 5)** from `android/output/Sankalp.apk` to a phone running Android 8.0 or newer. Open the file and follow Android’s installer. To update an existing installation in place, use the same signing key.
 
-For an update, install over the existing app with the same signing key. Keep your data in place. For a first launch, open Sankalp, tap **Start** and choose a password, or choose offline mode. Tap the top-right picture on Plan to open Profile. Keep a copy of your account ID for recovery. Open **Profile → Notifications** for check-ins and **Profile → Alarms** for timed wake-ups. Use **Profile → Permissions** for notification and alarm access, weather location, usage history and optional blocking. Tap **About app** six times in Profile to reveal Developer. Before relying on the app for sleep, try a one-minute alarm with the phone locked. Follow the [physical device checklist](alarms.md).
+[Google’s Play Protect guidance for India](https://blog.google/intl/en-in/products/launching-enhanced-fraud-protection-pilot-in-india/) explains why declaring an Accessibility service can trigger an installation block before a user grants access. Version 3.1 removes that service. Play Protect still evaluates the APK. If Android blocks installation, keep protection enabled and check the exact message against [Google’s warning and appeal guide](https://developers.google.com/android/play-protect/warning-dev-guidance).
+
+## First launch
+
+Tap **Start** and choose **Use offline for now** or create a cloud profile if configured. Save your cloud ID and password for recovery. Tap the top-right profile picture to find reports and settings. Tap **About app** six times to reveal Developer.
+
+- Start with tasks and notes without granting permissions. Use **Profile → Permissions** when you want notifications, exact alarms, automatic local weather or selected-app usage. Android confirms access.
+- Set check-ins in **Profile → Notifications** and wake-ups in **Profile → Alarms**. Test a one-minute alarm with the phone locked before relying on it for sleep. See the [physical device checklist](alarms.md).
+- In [App controls](app-controls.md), set limit reminders or extend today’s allowance. To have Android pause an app, use **Android app timer** to set a separate timer in Digital Wellbeing on supported phones.
 
 ## Build from a checkout
 
@@ -27,7 +35,7 @@ The wrapper pins Gradle 8.13 and checks the distribution hash. First build and t
 
 - [Whole project](../../docs/handoff.md) and [product behavior](../../docs/product.md)
 - [Local storage, dates and time calculations](data.md)
-- [Permissions, weather location and interactive scenes](permissions.md)
+- [Permissions and automatic weather](permissions.md)
 - [Scheduler, wake-up behavior and phone checks](alarms.md)
 - [MP3 clips, previews and audio troubleshooting](audio.md)
 - [Gemini key setup and offline quotes](quotes.md)

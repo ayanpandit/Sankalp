@@ -69,7 +69,7 @@ fun Settings(model: PlannerModel, back: () -> Unit, open: (Screen) -> Unit) {
             }
         }
         Setting(Mark.Chart, "Reports", "Your day, week or month in review") { open(Screen.Reports) }
-        Setting(Mark.Shield, "Permissions", "Access, weather location and blocking") { open(Screen.Permissions) }
+        Setting(Mark.Shield, "Permissions", "Location, alerts and app usage") { open(Screen.Permissions) }
         Setting(Mark.Bell, "Notifications",
             if (plan.remindersEnabled) "Every ${duration(plan.intervalMinutes)} • task notifications"
             else "Task reminders off") { open(Screen.Reminders) }
@@ -93,7 +93,7 @@ fun Settings(model: PlannerModel, back: () -> Unit, open: (Screen) -> Unit) {
             Panel(color = Lilac) {
                 Text("One day at a time", style = heading)
                 Text("I once heard someone say to make a big goal small enough to fit into one day. I forget who said it, but it stuck. I made Sankalp so I could pick one thing to finish today, take real breaks and laugh a little when I get distracted.")
-                Text("Weather by Open-Meteo · Place search by GeoNames", style = small, color = Soft)
+                Text("Weather by Open-Meteo", style = small, color = Soft)
             }
         }
         if (developer) Setting(Mark.Settings, "Developer", "Gemini, DB URL and reset options") { open(Screen.Developer) }
@@ -117,7 +117,7 @@ fun Settings(model: PlannerModel, back: () -> Unit, open: (Screen) -> Unit) {
 
 @Composable
 private fun Setting(icon: Mark, label: String, detail: String, action: () -> Unit) {
-    Surface(action, color = Color.White, shape = Corners) {
+    Surface(action, color = Color.White, shape = Corners, border = Outline) {
         Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             val background = when (icon) {
                 Mark.Moon -> Lilac

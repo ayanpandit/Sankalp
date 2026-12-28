@@ -2,17 +2,24 @@ package app.sankalp.weather
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.net.Uri
+import android.os.Build
 import android.os.CancellationSignal
-import androidx.core.content.edit
-import androidx.core.location.LocationManagerCompat
+import android.os.SystemClock
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -22,12 +29,16 @@ import kotlin.coroutines.resume
 import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 
-@Serializable
-internal data class Place(val name: String, val latitude: Double, val longitude: Double)
+private const val REFRESH_MS = 15 * 60_000L
+private const val EXPIRY_MS = 60 * 60_000L
+private const val RETRY_MS = 3 * 60_000L
 
 internal enum class Sky(val label: String) {
     Sun("Sunny"), Clear("Clear"), Cloud("Cloudy"), Fog("Fog"), Drizzle("Drizzle"),
@@ -36,6 +47,14 @@ internal enum class Sky(val label: String) {
 
 @Serializable
 internal data class Weather(val place: String, val degrees: Int, val sky: Sky, val night: Boolean, val time: Long)
+
+internal enum class WeatherStatus { Starting, PermissionRequired, LocationOff, Loading, NoFix, Unavailable, Ready }
+
+internal data class WeatherState(
+    val status: WeatherStatus,
+    val weather: Weather? = null,
+    val retry: () -> Unit = {}
+)
 
 internal fun condition(code: Int, day: Boolean, wind: Double): Sky = when (code) {
     0, 1 -> if (wind >= 35) Sky.Wind else if (day) Sky.Sun else Sky.Clear
@@ -49,112 +68,177 @@ internal fun condition(code: Int, day: Boolean, wind: Double): Sky = when (code)
     else -> if (wind >= 35) Sky.Wind else Sky.Cloud
 }
 
-private fun fetch(url: String): JsonObject {
+internal fun Context.hasLocation() = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+    PackageManager.PERMISSION_GRANTED
+
+private inline fun <T> attempt(block: () -> T): T? = try {
+    block()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    null
+}
+
+private val providers = listOf("fused", LocationManager.NETWORK_PROVIDER)
+
+@SuppressLint("MissingPermission")
+internal fun LocationManager.recentFix(now: Long = SystemClock.elapsedRealtimeNanos()): Location? =
+    (providers + LocationManager.PASSIVE_PROVIDER).mapNotNull { attempt { getLastKnownLocation(it) } }
+        .filter { it.elapsedRealtimeNanos > 0 && now - it.elapsedRealtimeNanos in 0..REFRESH_MS * 1_000_000L }
+        .maxByOrNull { it.elapsedRealtimeNanos }
+
+@SuppressLint("MissingPermission")
+private suspend fun LocationManager.locate(): Location? {
+    for (provider in providers) {
+        currentCoroutineContext().ensureActive()
+        val fix = attempt {
+            if (!isProviderEnabled(provider)) return@attempt null
+            withTimeoutOrNull(5_000L) {
+                suspendCancellableCoroutine<Location?> { result ->
+                    val cancel = CancellationSignal()
+                    result.invokeOnCancellation { cancel.cancel() }
+                    LocationManagerCompat.getCurrentLocation(this@locate, provider, cancel, { it.run() }) {
+                        result.resume(it)
+                    }
+                }
+            }
+        }
+        if (fix != null) return fix
+    }
+    return recentFix()
+}
+
+@Suppress("DEPRECATION")
+private suspend fun Context.placeName(lat: Double, lon: Double): String = attempt {
+    if (!Geocoder.isPresent()) return@attempt null
+    val geocoder = Geocoder(this)
+    val address = withTimeoutOrNull(2_500L) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            suspendCancellableCoroutine<Address?> { result ->
+                geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: List<Address>) = result.resume(addresses.firstOrNull())
+                    override fun onError(errorMessage: String?) = result.resume(null)
+                })
+            }
+        } else runInterruptible { geocoder.getFromLocation(lat, lon, 1)?.firstOrNull() }
+    }
+    address?.run { listOfNotNull(locality, subAdminArea, adminArea).firstOrNull { it.isNotBlank() } }
+} ?: "Nearby"
+
+private fun forecast(lat: Double, lon: Double): JsonObject {
+    val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+        "&current=temperature_2m,weather_code,is_day,wind_speed_10m"
     val request = URL(url).openConnection() as HttpsURLConnection
     return try {
         request.connectTimeout = 7_000
         request.readTimeout = 9_000
         request.instanceFollowRedirects = false
-        request.inputStream.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonObject }
+        request.inputStream.bufferedReader().use {
+            Json.parseToJsonElement(it.readText()).jsonObject.getValue("current").jsonObject
+        }
     } finally { request.disconnect() }
 }
 
-internal fun searchCities(query: String): List<Place> =
-    fetch("https://geocoding-api.open-meteo.com/v1/search?name=${Uri.encode(query)}&count=5&language=en")
-        .get("results")?.jsonArray.orEmpty().map { item ->
-            val city = item.jsonObject
-            val name = listOf("name", "admin1", "country_code")
-                .mapNotNull { city[it]?.jsonPrimitive?.contentOrNull }.distinct().joinToString(", ")
-            Place(name, city.getValue("latitude").jsonPrimitive.double, city.getValue("longitude").jsonPrimitive.double)
-        }
+private fun SharedPreferences.cached(): Weather? {
+    if (!contains("local")) return null
+    val reading = attempt {
+        getString("local", null)?.let { Json.decodeFromString<Weather>(it) }
+    }?.takeIf { System.currentTimeMillis() - it.time in 0 until EXPIRY_MS }
+    if (reading == null) edit { remove("local") }
+    return reading
+}
 
-internal fun Context.hasLocation() = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-    PackageManager.PERMISSION_GRANTED
-
-@SuppressLint("MissingPermission")
-@Suppress("DEPRECATION")
-private suspend fun Context.locate(): Place? {
-    if (!hasLocation()) return null
+// One foreground refresh. Only weather derived from the phone can populate "local".
+internal fun Context.weatherReadings(
+    locate: suspend (LocationManager) -> Location? = { it.locate() },
+    fetch: (Double, Double) -> JsonObject = ::forecast
+): Flow<WeatherState> = flow {
+    val prefs = getSharedPreferences("weather", Context.MODE_PRIVATE)
+    if (prefs.contains("city") || prefs.contains("auto") || prefs.contains("last")) {
+        prefs.edit { remove("city"); remove("auto"); remove("last") }
+    }
     val manager = getSystemService(LocationManager::class.java)
-    val provider = listOf("fused", LocationManager.NETWORK_PROVIDER)
-        .firstOrNull { manager.isProviderEnabled(it) } ?: return null
-    val fix = withTimeoutOrNull(9_000L) {
-        suspendCancellableCoroutine<Location?> { result ->
-            val cancel = CancellationSignal()
-            result.invokeOnCancellation { cancel.cancel() }
-            LocationManagerCompat.getCurrentLocation(manager, provider, cancel, { it.run() }) { result.resume(it) }
+    fun blocked(): WeatherState? = when {
+        !hasLocation() -> {
+            if (prefs.contains("local")) prefs.edit { clear() }
+            WeatherState(WeatherStatus.PermissionRequired)
         }
-    } ?: return null
+        manager == null -> WeatherState(WeatherStatus.NoFix)
+        !LocationManagerCompat.isLocationEnabled(manager) -> WeatherState(WeatherStatus.LocationOff)
+        else -> null
+    }
+
+    blocked()?.let { emit(it); return@flow }
+    val cached = prefs.cached()
+    if (cached != null && System.currentTimeMillis() - cached.time < REFRESH_MS) {
+        emit(WeatherState(WeatherStatus.Ready, cached))
+        return@flow
+    }
+
+    emit(WeatherState(WeatherStatus.Loading, cached))
+    val fix = attempt { locate(manager) }
+    blocked()?.let { emit(it); return@flow }
+    if (fix == null) {
+        emit(WeatherState(WeatherStatus.NoFix, prefs.cached()))
+        return@flow
+    }
     val lat = round(fix.latitude * 100) / 100
     val lon = round(fix.longitude * 100) / 100
-    val city = runCatching {
-        Geocoder(this).getFromLocation(lat, lon, 1)?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
-    }.getOrNull()
-    return Place(city ?: "Nearby", lat, lon)
-}
-
-internal class WeatherStore(private val context: Context) {
-    private val prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
-    val automatic get() = prefs.getBoolean("auto", false)
-    val place get() = prefs.getString("city", null)?.let { Json.decodeFromString<Place>(it) }
-    fun select(city: Place? = null, auto: Boolean = false) {
-        prefs.edit {
-            clear()
-            putBoolean("auto", auto)
-            if (city != null) putString("city", Json.encodeToString(city))
+    val reading = attempt {
+        coroutineScope {
+            val label = async { placeName(lat, lon) }
+            val current = fetch(lat, lon)
+            val day = current.getValue("is_day").jsonPrimitive.int == 1
+            val degrees = current.getValue("temperature_2m").jsonPrimitive.double.roundToInt()
+            val sky = condition(current.getValue("weather_code").jsonPrimitive.int, day,
+                current.getValue("wind_speed_10m").jsonPrimitive.double)
+            Weather(label.await(), degrees, sky, !day, System.currentTimeMillis())
         }
     }
-
-    fun cached(): Weather? {
-        if (automatic && !context.hasLocation()) return null
-        return prefs.getString("last", null)?.let { Json.decodeFromString<Weather>(it) }
-            ?.takeIf { System.currentTimeMillis() - it.time in 0..3_600_000L }
+    currentCoroutineContext().ensureActive()
+    blocked()?.let { emit(it); return@flow }
+    if (reading == null) {
+        emit(WeatherState(WeatherStatus.Unavailable, prefs.cached()))
+    } else {
+        prefs.edit { putString("local", Json.encodeToString(reading)) }
+        emit(WeatherState(WeatherStatus.Ready, reading))
     }
-
-    suspend fun update(): Weather? {
-        val auto = automatic
-        val city = if (auto) context.locate() else place
-        if (city == null) return null
-        val current = fetch("https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}" +
-            "&current=temperature_2m,weather_code,is_day,wind_speed_10m").getValue("current").jsonObject
-        val day = current.getValue("is_day").jsonPrimitive.int == 1
-        val weather = Weather(city.name.substringBefore(','), current.getValue("temperature_2m").jsonPrimitive.double.roundToInt(),
-            condition(current.getValue("weather_code").jsonPrimitive.int, day, current.getValue("wind_speed_10m").jsonPrimitive.double),
-            !day, System.currentTimeMillis())
-        currentCoroutineContext().ensureActive()
-        if (auto != automatic || (auto && !context.hasLocation()) || (!auto && city != place)) return null
-        prefs.edit { putString("last", Json.encodeToString(weather)) }
-        return weather
-    }
-}
+}.flowOn(Dispatchers.IO)
 
 @Composable
-internal fun currentWeather(): Weather? {
-    val context = LocalContext.current
+internal fun currentWeather(visible: Boolean): WeatherState {
+    val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val store = remember(context) { WeatherStore(context) }
-    var weather by remember { mutableStateOf(store.cached()) }
-    LaunchedEffect(lifecycle) {
+    var request by remember { mutableIntStateOf(0) }
+    // Retain the last scene across tab changes, while stopping all location work off Plan.
+    var state by remember(lifecycle, context) { mutableStateOf(WeatherState(WeatherStatus.Starting)) }
+    val retry: () -> Unit = remember { { request++ } }
+    LaunchedEffect(visible, lifecycle, context, request) {
+        if (!visible) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (store.automatic && !context.hasLocation()) store.select()
-            if (!store.automatic && store.place == null) {
-                weather = null
-                return@repeatOnLifecycle
+            // Quick Settings can toggle location without pausing this Activity.
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = retry()
             }
-            while (true) {
-                val cache = store.cached()
-                weather = cache
-                val age = cache?.let { System.currentTimeMillis() - it.time } ?: Long.MAX_VALUE
-                if (age >= 900_000) {
-                    val fresh = withContext(Dispatchers.IO) {
-                        try { store.update() } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { null }
+            ContextCompat.registerReceiver(context, receiver, IntentFilter(LocationManager.MODE_CHANGED_ACTION),
+                ContextCompat.RECEIVER_NOT_EXPORTED)
+            try {
+                while (isActive) {
+                    context.weatherReadings().collect { state = it }
+                    val age = state.weather?.let { System.currentTimeMillis() - it.time } ?: 0L
+                    when (state.status) {
+                        WeatherStatus.PermissionRequired, WeatherStatus.LocationOff -> awaitCancellation()
+                        WeatherStatus.Ready -> delay(REFRESH_MS - age)
+                        else -> delay(minOf(RETRY_MS, EXPIRY_MS - age))
                     }
-                    weather = fresh ?: store.cached()
-                    delay(if (fresh == null) 180_000 else 900_000)
-                } else delay(900_000 - age)
+                }
+            } finally {
+                context.unregisterReceiver(receiver)
             }
         }
     }
-    return weather
+    return remember(state, visible, request) {
+        if (visible && !context.hasLocation()) WeatherState(WeatherStatus.PermissionRequired)
+        else state.copy(retry = retry)
+    }
 }

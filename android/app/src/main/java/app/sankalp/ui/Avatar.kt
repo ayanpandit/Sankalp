@@ -67,6 +67,10 @@ fun ProfileButton(name: String, open: () -> Unit) {
 fun Avatar(name: String, modifier: Modifier = Modifier, open: (() -> Unit)? = null) {
     val suffix = name.substringAfterLast('_')
     val animal = Animal.entries.firstOrNull { it.name == suffix } ?: Animal.Capybara
+    if (animal == Animal.Panda) {
+        PandaAvatar(modifier.size(48.dp), open)
+        return
+    }
     val bounce = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     Canvas(modifier.size(48.dp).semantics {
@@ -108,8 +112,8 @@ private fun DrawScope.ears(animal: Animal) {
             }
         } else {
             val center = Offset(50f + 25 * side, 32f)
-            val radius = if (animal == Animal.Panda || animal == Animal.Tiger) 13f else 10f
-            drawCircle(if (animal == Animal.Panda) animal.ear else animal.coat, radius, center)
+            val radius = if (animal == Animal.Tiger) 13f else 10f
+            drawCircle(animal.coat, radius, center)
             drawCircle(ink, radius, center, style = outline)
             drawCircle(animal.ear, radius - 4, center)
         }
@@ -152,13 +156,6 @@ private fun DrawScope.expression(animal: Animal) {
                 moveTo(x - 4f, 52f)
                 cubicTo(x - 3f, 48f, x + 3f, 48f, x + 4f, 52f)
             }, ink, style = outline)
-            Animal.Panda -> {
-                val center = Offset(x, 52f)
-                rotate(side * -30f, center) {
-                    drawOval(animal.ear, center - Offset(9f, 12f), Size(18f, 24f))
-                }
-                drawCircle(Color.White, 2.6f, center - Offset(1f, 2f))
-            }
             else -> drawOval(ink, Offset(x - 3.3f, 46f), Size(6.6f, 9f))
         }
         val cheek = Offset(50f + side * 25, 63f)

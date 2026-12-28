@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,7 +29,10 @@ fun Header(label: String, back: () -> Unit, delete: (() -> Unit)? = null) {
 @Composable
 fun Field(value: String, label: String, lines: Int = 1, change: (String) -> Unit) {
     OutlinedTextField(value, change, Modifier.fillMaxWidth(), label = { Text(label) },
-        shape = Corners, minLines = lines, singleLine = lines == 1,
+        shape = RoundedCornerShape(18.dp), minLines = lines, singleLine = lines == 1,
+        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White, unfocusedBorderColor = Color(0xFFAABDB3)),
+        textStyle = if (lines == 1) strong else body,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
 }
 

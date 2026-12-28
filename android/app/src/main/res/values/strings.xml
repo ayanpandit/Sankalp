@@ -1,3 +1,0 @@
-<resources>
-    <string name="limit_service_description">Return Home when an app you chose reaches its daily time limit. Sankalp checks the active app name and usage on your device. It cannot read screen content.</string>
-</resources>

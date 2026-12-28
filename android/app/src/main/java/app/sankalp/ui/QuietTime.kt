@@ -5,18 +5,14 @@ import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.sankalp.PlannerModel
@@ -72,18 +68,14 @@ fun QuietTime(model: PlannerModel, now: Long, profile: () -> Unit) {
             Text("Quiet time", Modifier.weight(1f), style = title)
             ProfileButton(model.name.orEmpty(), profile)
         }
-        Box(Modifier.fillMaxWidth().clip(Corners)) {
-            Image(painterResource(R.drawable.night), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
-            Column(Modifier.fillMaxWidth(.55f).heightIn(min = 134.dp).padding(16.dp)) {
-                Text(current?.label ?: "A little rest", style = heading, color = Color.White)
-                Spacer(Modifier.height(6.dp))
-                if (current == null) {
-                    Text("Pause Sankalp notifications.", style = body, color = Color.White)
-                } else {
-                    val seconds = (current.until - now + 999) / 1000
-                    Text("%02d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60),
-                        style = strong, color = Color.White)
-                }
+        IllustratedCard(R.drawable.frost, Color(0xFF242657)) {
+            Text(current?.label ?: "A little rest", style = heading, color = Color.White)
+            if (current == null) {
+                Text("Pause Sankalp notifications.", style = body, color = Color.White)
+            } else {
+                val seconds = (current.until - now + 999) / 1000
+                Text("%02d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60),
+                    style = strong, color = Color.White)
             }
         }
         AnimatedContent(current, label = "quiet mode") { active ->

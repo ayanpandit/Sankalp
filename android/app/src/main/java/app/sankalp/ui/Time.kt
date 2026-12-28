@@ -10,11 +10,14 @@ fun duration(minutes: Int): String = when {
     else -> "${minutes / 60}h ${minutes % 60}m"
 }
 
+private val clockFormat = DateTimeFormatter.ofPattern("h:mm a")
+private val stampFormat = DateTimeFormatter.ofPattern("d MMM, h:mm a")
+
 fun clockTime(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
-    .format(DateTimeFormatter.ofPattern("h:mm a"))
+    .format(clockFormat)
 
 fun timeStamp(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
-    .format(DateTimeFormatter.ofPattern("d MMM, h:mm a"))
+    .format(stampFormat)
 
 fun span(millis: Long): String {
     val minutes = millis.coerceAtLeast(0) / 60_000

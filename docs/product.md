@@ -8,6 +8,8 @@ Tap **Start**. Shuffle the animal name and portrait if you like. With a configur
 
 **Use offline for now** starts a local profile. You can connect it later from Profile. Restoring another profile replaces the local plan after confirmation.
 
+You can start planning without granting access. Tap your picture at the top right of any tab, then **Permissions**. Turn on only the features you want. Android confirms each request and Sankalp checks the result on return.
+
 ## Everyday use
 
 | Where | What to do |
@@ -17,19 +19,21 @@ Tap **Start**. Shuffle the animal name and portrait if you like. With a configur
 | Quiet | Choose Sleep, Riding or Other. Enter a duration or a date and end time. Review the calculated end, then start. End early to cancel. |
 | Profile → Reports | Select Day, Week or Month. Browse earlier periods, expand completed tasks, compare selected apps and preview a report image. |
 | Profile | Tap your picture at the top right of any tab to manage your account, settings and reports. |
-| Profile → Permissions | Review Android permissions and choose a weather location. Use a city search or your approximate phone location. |
+| Profile → Permissions | Manage notifications, exact alarms, Usage Access and approximate location. |
 
-Plan, Notes and Quiet are the three bottom tabs. Tap the panda to make it jump, wave or wiggle. When [weather is configured](../android/docs/permissions.md), Plan shows the current place, temperature and animated conditions. Tap **About app** in Profile to read the origin story. Tap the row six times to reveal Developer. A counter appears from the second tap. The unlock persists on this installation.
+The floating bar at the bottom switches between Plan, Notes and Quiet. With [approximate location enabled](../android/docs/permissions.md), Plan fetches local weather automatically while visible. The full-screen landscape changes with daylight, rain, snow, fog, wind and other conditions. The weather card shows the area and temperature. **Enable weather** opens Permissions. Without a location, the meadow is decorative.
 
-Plan starts with all tasks, unfinished first and ordered by deadline. Tap a date to filter by deadline. Tap it again, use **Show all tasks**, or reselect Plan to clear the filter. Tap the date heading for more dates. The circle completes or reopens a task. Tap the card to edit or delete it. Progress counts each task once. Elapsed time measures time since posting, including breaks.
+Play with the panda on the welcome screen, Plan, Notes, Quiet, sound picker, Reports or report preview. Tap to cycle through six tricks. Double-tap to see it jump or juggle oranges, hold for a hug, or swipe left or right for a cartwheel. If you have a panda avatar, you can play with it too. A single tap on the top-right picture always opens Profile.
+
+Tap **About app** in Profile to read the origin story. Tap the row six times to reveal Developer. A counter appears from the second tap. The unlock persists on this installation.
+
+Plan starts with all tasks, unfinished first and ordered by deadline. Tap a date to filter by deadline. Tap it again, use **Show all tasks**, or reselect Plan to clear the filter and scroll to the top. Tap the date heading for more dates. The circle completes or reopens a task. Tap the card to edit or delete it. Progress counts each task once. Elapsed time measures time since posting, including breaks.
 
 ## Three different kinds of attention
 
 - **Profile → Notifications** controls task check-ins. The default is hourly. Choose a preset or type a number of minutes. By default, check-ins include unfinished tasks due within 24 hours. Under **Reminder windows**, choose a specific task to change that lead time. The notification gives elapsed time, time left and a friendly jab at procrastination. Overdue tasks stay on Plan.
 - **Profile → Alarms** controls whether Quiet ends with a repeating alarm. Quiet pauses task and app alerts from Sankalp. Other apps and phone settings are unaffected. Alarm and notification clips are independent. Each lets you pick, trim and preview an MP3. See [sound controls](../android/docs/audio.md).
-- **Profile → App controls** is where you select apps and set each daily limit, interval and alert hours. You can turn alerts off and still include an app in Reports. For optional enforcement, enable **Block at limit** and both relevant permissions. Android returns you Home after the limit. Grant extra minutes for today without changing tomorrow’s limit. See [app controls](../android/docs/app-controls.md).
-
-Set up access in **Profile → Permissions**. Quiet silences alerts. It leaves any enabled app blocking in effect.
+- **Profile → App controls** lets you set a daily limit, reminder interval and alert hours for each selected app. Enable Usage Access for totals and Notifications for reminders. You can turn alerts off and keep an app in Reports. Extra minutes apply only today. To have Android pause an app, use **Android app timer** on its card and set a separate timer in Digital Wellbeing, if available. [Sankalp’s reminders and extensions](../android/docs/app-controls.md) leave that timer unchanged.
 
 ## Reading and sharing reports
 

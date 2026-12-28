@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -55,7 +56,7 @@ private fun ReportPreview(report: Report, close: () -> Unit) {
 
     LaunchedEffect(hideNames) {
         try {
-            image = withContext(Dispatchers.Default) { reportImage(context, report, hideNames) }
+            image = withContext(Dispatchers.Default) { reportImage(context, report, hideNames, preview = true) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -98,7 +99,12 @@ private fun ReportPreview(report: Report, close: () -> Unit) {
         }
     }
 
-    fun download(bitmap: Bitmap) = export {
+    fun exportImage(action: suspend (Bitmap) -> Unit) = export {
+        val png = withContext(Dispatchers.Default) { reportImage(context, report, hideNames) }
+        action(png)
+    }
+
+    fun download() = exportImage { bitmap ->
         if (Build.VERSION.SDK_INT >= 29) {
             withContext(Dispatchers.IO) { downloadReport(context, bitmap) }
             message("Saved to Downloads/Sankalp")
@@ -129,11 +135,19 @@ private fun ReportPreview(report: Report, close: () -> Unit) {
             }
             val bitmap = image
             val ratio = if (report.apps.isNullOrEmpty()) 1f else .8f
-            Box(Modifier.widthIn(max = height * ratio).fillMaxWidth().aspectRatio(ratio)
+            BoxWithConstraints(Modifier.widthIn(max = height * ratio).fillMaxWidth().aspectRatio(ratio)
                 .clip(Corners).border(1.dp, Line, Corners),
                 contentAlignment = Alignment.Center) {
                 if (bitmap == null) CircularProgressIndicator()
-                else Image(bitmap.asImageBitmap(), "${report.period}, ${report.dates}", Modifier.fillMaxSize())
+                else {
+                    Image(bitmap.asImageBitmap(), "${report.period}, ${report.dates}", Modifier.fillMaxSize())
+                    val scale = maxWidth / bitmap.width
+                    with(ReportPanda) {
+                        Panda(Modifier.align(AbsoluteAlignment.TopLeft)
+                            .absoluteOffset(scale * (cx - size / 2), scale * (cy - size / 2))
+                            .size(scale * size))
+                    }
+                }
             }
             if (!report.apps.isNullOrEmpty()) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -147,11 +161,11 @@ private fun ReportPreview(report: Report, close: () -> Unit) {
                 val style = Modifier.weight(1f).heightIn(min = 56.dp)
                 val shape = RoundedCornerShape(18.dp)
                 val enabled = bitmap != null && !busy
-                OutlinedButton({ bitmap?.let(::download) }, style, enabled, shape = shape,
+                OutlinedButton(::download, style, enabled, shape = shape,
                     contentPadding = PaddingValues(8.dp)) { Text("Download", style = strong) }
                 Button({
-                    if (bitmap != null) export {
-                        val send = withContext(Dispatchers.IO) { reportShareIntent(context, bitmap) }
+                    exportImage { png ->
+                        val send = withContext(Dispatchers.IO) { reportShareIntent(context, png) }
                         context.startActivity(Intent.createChooser(send, "Share report"))
                     }
                 }, style, enabled, shape = shape, contentPadding = PaddingValues(8.dp)) {

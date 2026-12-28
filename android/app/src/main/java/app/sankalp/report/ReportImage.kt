@@ -17,11 +17,19 @@ import app.sankalp.R
 import app.sankalp.ui.*
 import app.sankalp.usage.MINUTE
 
-/** The same pixels go to the preview, Downloads and the Sharesheet. No planner or profile data. */
-internal fun reportImage(context: Context, report: Report, hideNames: Boolean): Bitmap {
+internal object ReportPanda {
+    const val cx = 817f
+    const val cy = 197f
+    const val size = 365f
+}
+
+/** The preview puts a playable panda at the same coordinates as the one in the exported PNG. */
+internal fun reportImage(context: Context, report: Report, hideNames: Boolean, preview: Boolean = false): Bitmap {
     val height = if (report.apps.isNullOrEmpty()) 1080 else 1350
     val image = createBitmap(1080, height)
-    ReportCanvas(context, Canvas(image)).draw(report, hideNames)
+    val canvas = Canvas(image)
+    ReportCanvas(context, canvas).draw(report, hideNames)
+    if (!preview) with(ReportPanda) { PandaPainter().draw(canvas, cx, cy, size) }
     return image
 }
 
@@ -41,7 +49,6 @@ private class ReportCanvas(private val context: Context, private val canvas: Can
             0xffddf8eb.toInt(), 0x00ddf8eb, android.graphics.Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, 1080f, 415f, paint)
         paint.shader = null
-        PandaPainter().draw(canvas, 817f, 197f, 365f)
         context.getDrawable(R.drawable.ic_launcher)?.apply {
             setBounds(65, 62, 131, 128)
             draw(canvas)

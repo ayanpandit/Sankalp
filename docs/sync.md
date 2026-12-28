@@ -19,7 +19,7 @@ The SQL-created `sankalp_client` role receives schema usage and permission to ex
 
 Android stores the session and any connection override together in encrypted, private preferences. The AES-GCM key lives in Android Keystore. The account password is used only during create or restore. A session is bound to its exact URL. A different build default requires a new sign-in unless the phone has an explicit override. The app tests a replacement URL before clearing the old session. Using the build default on a build without a connection returns to offline mode.
 
-Planner format 2 includes task posting and completion instants, deadlines, per-task reminder windows, notes, an active pause and the task notification cadence. Weather choices, app usage, extensions, alert limits, alarm audio, custom notification audio and Gemini keys remain local. Planner data is readable by the owner. TLS protects network traffic. A successful Reset DB writes an empty planner for the current account and retains the profile. It does not delete other accounts or erase historical database backups.
+Planner format 2 includes task posting and completion instants, deadlines, per-task reminder windows, notes, an active pause and the task notification cadence. The weather cache, app usage, extensions, alert limits, alarm audio, custom notification audio and Gemini keys remain local. Planner data is readable by the owner. TLS protects network traffic. A successful Reset DB writes an empty planner for the current account and retains the profile. It does not delete other accounts or erase historical database backups.
 
 ## Protocol for another client
 

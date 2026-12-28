@@ -25,6 +25,7 @@ fun Notes(notes: List<Note>, name: String, profile: () -> Unit, edit: (String?) 
             Text("Notes", Modifier.weight(1f), style = title)
             Button({ query = ""; edit(null) }, contentPadding = PaddingValues(horizontal = 14.dp)) {
                 Symbol(Mark.Plus, size = 18.dp)
+                Spacer(Modifier.width(4.dp))
                 Text("New note", style = small)
             }
             Spacer(Modifier.width(10.dp))
@@ -32,7 +33,7 @@ fun Notes(notes: List<Note>, name: String, profile: () -> Unit, edit: (String?) 
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 22.dp)) {
             if (query.isEmpty()) item {
-                IllustratedCard(R.drawable.notes) {
+                IllustratedCard(R.drawable.meadow, Peach) {
                     Text(when (notes.size) {
                         0 -> "Dear brain,"
                         1 -> "1 idea"
@@ -49,7 +50,7 @@ fun Notes(notes: List<Note>, name: String, profile: () -> Unit, edit: (String?) 
                 Text("Jot down a thought, a list or that million-dollar idea before it escapes.", style = body, color = Soft)
             } else if (matches.isEmpty()) item { Text("No matching notes.", color = Soft) }
             itemsIndexed(matches, key = { _, note -> note.id }) { index, note ->
-                Surface({ edit(note.id) }, Modifier.animateItem(), shape = Corners,
+                Surface({ edit(note.id) }, Modifier.animateItem(), shape = Corners, border = Outline,
                     color = listOf(Peach, Mint, Lilac)[index % 3]) {
                     Row(Modifier.fillMaxWidth().padding(12.dp)) {
                         Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
