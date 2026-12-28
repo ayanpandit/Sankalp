@@ -16,4 +16,4 @@ web/.runtime.json.tmp
 admin/output/*.apk
 
 web/dist/
-web/.lan/
+admin/app/settings.key

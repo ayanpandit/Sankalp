@@ -1,20 +1,25 @@
-# Sankalp Admin
+# Sankalp Admin 2.0
 
-This private Android console loads the [server’s admin interface](../web/README.md) in a restricted WebView. It needs a running server. The APK contains no database password, Gemini key or admin token. Screenshots are disabled.
+Install the private APK and enter your Admin password. Both Android apps use Neon over HTTPS with any internet connection. No Mac, IP entry, USB or local server is needed to manage accounts. Keep Android System WebView current.
 
-## Connect
+Search by ID or name to edit a profile’s plan, notes, quiet time and reminders. Settings lets you rename the profile, revoke sessions by resetting its password or delete it by typing its name. Cloud deletion cannot erase offline devices or exported files.
 
-1. On a trusted network, set `ADMIN_LAN=1` in the root `.env`. Follow [web setup](../web/README.md) and run `npm start` from `web`. Keep the Mac awake and the server running.
-2. Connect the phone to the same Wi-Fi. Install the private APK built on this Mac. Check that the address matches the HTTPS address printed after **Admin** and tap **Open secure console**. Enter the root `.env` value of `ADMIN_TOKEN` only on your trusted server. Sign out to clear it from memory. Rotate it by editing the environment and restarting.
-3. If the Mac changes networks, restart the service and replace the address in the app. The app remembers successful connections. Allow incoming Node connections on the Mac firewall for the trusted network. Guest Wi-Fi may block connections between devices. Check that Android System WebView is current.
-4. For USB debugging only, use `adb reverse tcp:4180 tcp:4180` and enter `http://127.0.0.1:4180`. Without port forwarding this address refers to the phone. A trusted hosted HTTPS origin also works.
+## Access and security
 
-The build and server share a private certificate authority in `web/.lan`. Keep that folder private. Only the public CA certificate is packaged. Rebuild and reinstall Admin if the CA changes. No phone-wide certificate installation is needed. Restart the service before its 90-day server certificate expires to renew it.
+The APK bundles the React console. It derives a database credential from the typed password with PBKDF2-HMAC-SHA256, 600,000 iterations and a public per-installation salt. Neon verifies the credential. The dedicated role can execute `sankalp.mobile_manage` without direct table access. Treat this password as full administrative access. Use a long, unique password and protect the device. There is no second factor.
 
-Search by account ID or name. Select a profile to manage tasks, notes, quiet time and reminders. Settings lets you rename the profile, reset its password or delete it by typing its name. Reset revokes all cloud sessions. On Android use **Sign in again** if sync pauses. Deletion cascades to sessions. Offline copies, device settings, exported images and provider backups are outside the cloud database.
+Sign out when finished. The console locks when Android stops the activity or after five minutes without a tap or keypress. Screenshots, cleartext HTTP, backups, autofill and external navigation are disabled. The separate browser admin token stays on the server.
 
-**Database & Gemini** shows the connected host and model. Enter a replacement owner URL for an already provisioned Neon database, model or key. Blank secret fields preserve current values. **Test and apply** requires a working database and a successful Gemini batch. Overrides persist in the ignored, mode-600 `web/.runtime.json`. To restore the root environment configuration, stop the service, move the override file to a private backup and restart. Switching databases changes the service and Admin. It does not migrate accounts or redirect an existing Android build. Rebuild Android with the corresponding restricted client login.
+## Provision and build
 
-## Build
+1. Complete [Neon setup](../docs/sync.md), then run `npm ci` inside `web` with Node 24. Set ANDROID_HOME to the Android SDK.
+2. Create a private, mode-600 `admin/app/.env` with ADMIN_PASSWORD and ADMIN_SALT. Use a password manager for the password and `openssl rand -hex 32` for the salt. Keep the root DATABASE_URL pointed at the intended Neon project.
+3. From the repository root run `node admin/cloud/provision.mjs`. It provisions the restricted login and management function and generates the local settings encryption key if absent. Back up both private files securely.
+4. Run `android/app/gradlew -p admin/app lintRelease exportApk`. Install `admin/output/Sankalp-Admin.apk`. The private build uses the local debug signing key for compatibility with existing installations. Never distribute it publicly.
+5. To rotate the password, update only ADMIN_PASSWORD and rerun provisioning. Changing the salt, settings key or database endpoint also requires rebuilding and reinstalling Admin.
 
-Install Node 24 and OpenSSL on the server machine. Set ANDROID_HOME to your Android SDK. From the repository root run `android/app/gradlew -p admin/app exportApk`. The private build uses the local debug signing key and writes `admin/output/Sankalp-Admin.apk`. Keep both APKs out of Git.
+## Database and Gemini
+
+The app encrypts service settings with AES-GCM and wraps the key using RSA-OAEP. Only the public key ships in the APK. The web service checks queued changes at startup and once per minute while running. It uses the private `admin/app/settings.key`, validates Neon and Gemini and stores accepted overrides in private `web/.runtime.json`. Refresh Accounts to check the result. Blank secrets preserve existing values.
+
+Changing the service database does not migrate data or redirect installed apps. Provision and rebuild both clients for a new database. Browser-only Admin uses the separate web token and can apply settings directly.

@@ -1,7 +1,10 @@
-import { createServer as httpsServer } from 'node:https'
-import { ip, credentials } from './lan.mjs'
 import { createServer } from 'node:http'
-import { timingSafeEqual, randomUUID } from 'node:crypto'
+import {
+  timingSafeEqual,
+  randomUUID,
+  privateDecrypt,
+  createDecipheriv,
+} from 'node:crypto'
 import fs from 'node:fs'
 import { config, connect, file } from './db.mjs'
 import { refresh, languages } from './quotes.mjs'
@@ -26,6 +29,7 @@ async function configure(input = {}) {
     if (input.force) {
       fs.writeFileSync(file + '.tmp', JSON.stringify(options), { mode: 0o600 })
       fs.renameSync(file + '.tmp', file)
+      if (input.finish) await input.finish('Settings applied', options.model)
       Object.assign(config, options)
       if (next) {
         const old = db
@@ -39,6 +43,49 @@ async function configure(input = {}) {
     await next?.end()
   }
 }
+const keyFile = '../admin/app/settings.key'
+async function applyPending() {
+  if (updating || !fs.existsSync(keyFile)) return
+  const source = db
+  const {
+    rows: [job],
+  } = await source.query(
+    'SELECT pending,version FROM sankalp.service_settings WHERE pending IS NOT NULL',
+  )
+  if (!job || updating || source !== db) return
+  const finish = (status, model) =>
+    source.query(
+      'UPDATE sankalp.service_settings SET pending=NULL,status=$1,model=COALESCE($2,model) WHERE version=$3',
+      [status, model, job.version],
+    )
+  try {
+    const { key, iv, body } = job.pending
+    const aes = privateDecrypt(
+      { key: fs.readFileSync(keyFile), oaepHash: 'sha256' },
+      Buffer.from(key, 'base64'),
+    )
+    const bytes = Buffer.from(body, 'base64')
+    const decoder = createDecipheriv(
+      'aes-256-gcm',
+      aes,
+      Buffer.from(iv, 'base64'),
+    )
+    decoder.setAuthTag(bytes.subarray(-16))
+    const options = JSON.parse(
+      Buffer.concat([decoder.update(bytes.subarray(0, -16)), decoder.final()]),
+    )
+    await configure({ ...options, force: true, finish })
+  } catch {
+    await finish(
+      'Validation failed. Check the database and Gemini settings.',
+      null,
+    )
+  }
+}
+const checkSettings = () =>
+  applyPending().catch(() => console.warn('Settings check unavailable'))
+setInterval(checkSettings, 60000).unref()
+checkSettings()
 const refill = () =>
   configure().catch(() => console.warn('Quote refresh unavailable'))
 refill()
@@ -275,9 +322,3 @@ const port = Number(process.env.PORT || 4180)
 createServer(handle).listen(port, '127.0.0.1', () =>
   console.log('Planner http://127.0.0.1:' + port),
 )
-if (ip && process.env.ADMIN_LAN === '1') {
-  httpsServer(credentials(), (req, res) => {
-    if (req.url === '/' || req.url === '/api') return res.writeHead(404).end()
-    return handle(req, res)
-  }).listen(4181, ip, () => console.log('Admin https://' + ip + ':4181'))
-}

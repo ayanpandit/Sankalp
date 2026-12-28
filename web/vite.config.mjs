@@ -1,9 +1,33 @@
+import { createPublicKey } from 'node:crypto'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 
+function mobileTarget() {
+  const { ADMIN_SALT: salt } = parseEnv(
+    readFileSync('../admin/app/.env', 'utf8'),
+  )
+  const url = new URL(parseEnv(readFileSync('../.env', 'utf8')).DATABASE_URL)
+  if (
+    !/^[a-f0-9]{64}$/.test(salt) ||
+    !/^ep-[a-z0-9-]+[.][a-z0-9.-]+[.]neon[.]tech$/.test(url.hostname) ||
+    !/^\/[\w-]+$/.test(url.pathname)
+  )
+    throw Error('Invalid mobile target')
+  const publicKey = createPublicKey(
+    readFileSync('../admin/app/settings.key'),
+  ).export({ format: 'jwk' })
+  return { host: url.hostname, path: url.pathname, salt, publicKey }
+}
 const backend = 'http://127.0.0.1:' + (process.env.PORT || 4180)
-export default defineConfig({
+export default defineConfig(({ mode, command }) => ({
   plugins: [react()],
+  define: {
+    __MOBILE__: JSON.stringify(
+      mode === 'mobile' && command === 'build' ? mobileTarget() : null,
+    ),
+  },
   server: {
     fs: {
       deny: [
@@ -11,11 +35,10 @@ export default defineConfig({
         '.env.*',
         '*.{crt,pem,key}',
         '**/.git/**',
-        '**/.lan/**',
         '**/.runtime.json*',
       ],
     },
     proxy: { '/api': backend, '/manage': backend },
   },
   build: { target: 'chrome100' },
-})
+}))

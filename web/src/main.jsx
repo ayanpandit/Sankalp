@@ -3,8 +3,9 @@ import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Planner } from './Planner'
 import './style.css'
+import { mobile, derive, manage } from './mobile'
 
-const admin = location.pathname === '/admin'
+const admin = mobile || location.pathname === '/admin'
 function Login({ login, busy }) {
   const [create, setCreate] = useState(false)
   return (
@@ -32,7 +33,7 @@ function Login({ login, busy }) {
         </h2>
         {admin ? (
           <label>
-            Admin token
+            {mobile ? 'Admin password' : 'Admin token'}
             <input type="password" autoComplete="off" name="secret" required />
           </label>
         ) : (
@@ -91,6 +92,8 @@ function Directory({ data, refresh, open, modal, api }) {
       'Database and Gemini',
       <>
         <small>
+          {mobile &&
+            'The web service validates changes when it runs. This app stays connected to its original database. '}
           Leave secrets blank to keep them. Changing databases does not migrate
           accounts.
         </small>
@@ -111,7 +114,7 @@ function Directory({ data, refresh, open, modal, api }) {
         await api('configure', values)
         await refresh()
       },
-      'Test and apply',
+      mobile ? 'Queue validation' : 'Test and apply',
     )
   }
   return (
@@ -123,6 +126,7 @@ function Directory({ data, refresh, open, modal, api }) {
       <small>
         {data.host} · {data.users.length} profiles
       </small>
+      {data.status && <p role="status">{data.status}</p>}
       <button onClick={configure}>Database &amp; Gemini</button>
       <input
         type="search"
@@ -216,6 +220,7 @@ function App() {
     }
   }
   async function api(action, data = {}) {
+    if (mobile) return manage(key.current, action, data)
     const response = await fetch(admin ? '/manage' : '/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -238,14 +243,36 @@ function App() {
       run(() => read(JSON.parse(sessionStorage.session)))
   }, [])
   function signOut() {
+    key.current = ''
     if (!admin) sessionStorage.removeItem('session')
     location.reload()
   }
+  useEffect(() => {
+    if (!mobile || !directory) return
+    let timer
+    function reset() {
+      clearTimeout(timer)
+      timer = setTimeout(signOut, 5 * 60 * 1000)
+    }
+    reset()
+    window.addEventListener('pointerdown', reset)
+    window.addEventListener('keydown', reset)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', reset)
+      window.removeEventListener('keydown', reset)
+    }
+  }, [directory])
   function login(values, create) {
     run(async () => {
       if (admin) {
-        key.current = values.secret
-        await users()
+        key.current = mobile ? await derive(values.secret) : values.secret
+        try {
+          await users()
+        } catch (error) {
+          key.current = ''
+          throw error
+        }
         return
       }
       const result = await api(create ? 'create' : 'restore', values)

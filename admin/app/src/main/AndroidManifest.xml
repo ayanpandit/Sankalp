@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:icon="@drawable/admin" android:label="Sankalp Admin" android:allowBackup="false" android:networkSecurityConfig="@xml/network"
+    <application android:icon="@drawable/admin" android:label="Sankalp Admin" android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".AdminActivity" android:exported="true">
             <intent-filter>

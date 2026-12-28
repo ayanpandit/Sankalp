@@ -1,25 +1,21 @@
 plugins { id("com.android.application") version "8.12.0" }
 val web = file("../../web")
-providers.exec {
+val consoleAssets = layout.buildDirectory.dir("generated/console")
+val bundleConsole = tasks.register<Exec>("bundleConsole") {
     workingDir(web)
-    commandLine("node", "lan.mjs")
-}.result.get().assertNormalExitValue()
-val adminResources = tasks.register<Copy>("adminResources") {
-    from(web.resolve(".lan/ca.pem"))
-    into(layout.buildDirectory.dir("generated/adminRes/raw"))
+    commandLine("npm", "run", "build", "--", "--mode", "mobile", "--outDir",
+        consoleAssets.get().asFile.absolutePath, "--emptyOutDir")
 }
-tasks.named("preBuild") { dependsOn(adminResources) }
+tasks.named("preBuild") { dependsOn(bundleConsole) }
 android {
-    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/adminRes"))
-    buildFeatures { buildConfig = true }
+    sourceSets["main"].assets.srcDir(consoleAssets)
     namespace = "app.sankalp.admin"
     compileSdk = 35
     defaultConfig {
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
-        buildConfigField("String", "ORIGIN", "\"" + web.resolve(".lan/origin").readText() + "\"")
+        versionCode = 3
+        versionName = "2.0"
     }
     buildTypes {
         release {
